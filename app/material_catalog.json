@@ -175,8 +175,8 @@
       "files": [
         {
           "path": "quality-v1/drag.webp",
-          "bytes": 36795814,
-          "sha256": "85e5bf0b42be76ea136f28afdb33b2d644efd6fccdf1d5bbf444bb6c9eec4e75"
+          "bytes": 12358304,
+          "sha256": "b15e744318d218cd72a38111e70edf35781848b384d9876ad90682a4c7521c7d"
         },
         {
           "path": "quality-v1/idle.webp",
@@ -331,10 +331,10 @@
         {
           "path": "素材清单.json",
           "bytes": 17157,
-          "sha256": "fe91d24c6bfa87304c21e41eb7139569eb0864a17e1ca5f9fea5d3e5f5f46ead"
+          "sha256": "b9b661e14ecd78433483137a40d65351600585f32300b9a7368a702d20a1846b"
         }
       ],
-      "bytes": 1083268129,
+      "bytes": 1058830619,
       "url": "https://github.com/Wunsch2048/codex-bailong-desktop-pet/releases/download/materials-934269f1c8e31be56d0a78d2/bailong-hd-934269f1c8e31be56d0a78d2.zip"
     }
   }

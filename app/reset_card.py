@@ -8,6 +8,8 @@ from typography import ui_font
 from ui_theme import INK,MUTED,PRIMARY,SELECTED,PANEL,DANGER
 from reset_presentation import reset_view
 from reset_watch import SOURCE_URL
+from timezone_utils import get_timezone_display
+from i18n import tr
 
 class ResetCard(QWidget):
     refresh_requested=Signal()
@@ -22,17 +24,17 @@ class ResetCard(QWidget):
         if with_refresh or dense:
             from compact_bubble import action_button
         if dense:
-            self.source_button=action_button('external','打开 Codex Resets 公告网站',parent=self,keyboard=True)
+            self.source_button=action_button('external',tr('打开 Codex Resets 公告网站'),parent=self,keyboard=True)
             self.source_button.setObjectName('reset_source')
             self.source_button.clicked.connect(lambda:QDesktopServices.openUrl(QUrl(SOURCE_URL)))
         if with_refresh:
-            self.refresh_button=action_button('refresh','刷新重置公告',parent=self);self.refresh_button.setObjectName('reset_refresh')
+            self.refresh_button=action_button('refresh',tr('刷新重置公告'),parent=self);self.refresh_button.setObjectName('reset_refresh')
             self.refresh_button.setEnabled(not busy);self.refresh_button.clicked.connect(self.refresh_requested.emit)
         self.refresh_time()
     def refresh_time(self):
         fresh=reset_view(self.snapshot,self.error,self.clock());changed=any(fresh[k]!=self.view.get(k) for k in fresh if k!='next_change');self.view=fresh
         if changed:
-            self.setAccessibleName(fresh['title']+'；'+fresh['eyebrow']+' '+fresh['display']+('；点击查看公告详情' if self.dense else ''))
+            self.setAccessibleName(tr(fresh['title'])+'；'+tr(fresh['eyebrow'])+' '+fresh['display']+(tr('；点击查看公告详情') if self.dense else ''))
             self.setAccessibleDescription(fresh['description']);self.setToolTip(fresh['description']);self.update()
         self.timer.stop()
         if self.isVisible() and fresh['next_change'] is not None:
@@ -47,7 +49,12 @@ class ResetCard(QWidget):
         left=5 if self.dense else 0
         width=self.width()-left-(24 if self.source_button else 4 if self.dense else 0)
         text=self.view['note']
-        if self.dense and self.view['phase']=='scheduled' and text.startswith('最晚 '):text=text[3:]
+        if self.dense and self.view['phase']=='scheduled' and text.startswith('最晚 '):
+            text=text[3:]
+        elif text.startswith('最晚 '):
+            text=tr('最晚')+' '+text[3:]
+        else:
+            text=tr(text)
         return text,QRectF(left,56 if self.dense else 73,max(1,width),18)
     def enterEvent(self,event):
         if self.dense:self.hovered=True;self.update()
@@ -72,7 +79,8 @@ class ResetCard(QWidget):
         """Fit hours and minutes on one baseline; compact labels keep digits large."""
         v=self.view;left=5 if self.dense else 0;available=max(1,self.width()-left-(4 if self.dense else 0))
         value_size=28 if self.dense and v['unit'] else 19 if self.dense else 36 if v['unit'] else 27
-        parts=[(number,{'小时':'时','分钟':'分'}.get(label,label) if self.dense and len(v['parts'])>1 else label) for number,label in v['parts']]
+        unit_map={'小时':tr('时'),'分钟':tr('分'),'时':tr('时'),'分':tr('分')}
+        parts=[(tr(number),unit_map.get(label,tr(label)) if self.dense and len(v['parts'])>1 else tr(label)) for number,label in v['parts']]
         unit_font=ui_font(11 if self.dense else 13,True);gap=2 if len(parts)>1 else 4 if v['unit'] else 0
         def width(size):
             fm=QFontMetrics(ui_font(size,True));um=QFontMetrics(unit_font)
@@ -96,12 +104,12 @@ class ResetCard(QWidget):
         p.setFont(ui_font(10 if self.dense else 11,True));p.setPen(QColor(MUTED))
         reserved=22 if self.refresh_button else 0
         title='预计最晚还有' if self.dense and v['phase']=='scheduled' and v['eyebrow']=='预计还有' else v['eyebrow']
-        eyebrow=QFontMetrics(p.font()).elidedText(title,Qt.TextElideMode.ElideRight,int(available-reserved))
+        eyebrow=QFontMetrics(p.font()).elidedText(tr(title),Qt.TextElideMode.ElideRight,int(available-reserved))
         p.drawText(QRectF(left,0,available-reserved,19),Qt.AlignmentFlag.AlignVCenter,eyebrow)
         p.setPen(QColor(DANGER if v['phase'] in ('pending','unavailable') else INK))
         for text,face,point in self.text_runs():p.setFont(face);p.drawText(point,text)
         p.setFont(ui_font(10 if self.dense else 11,True));p.setPen(QColor(MUTED))
         detail_note,note_rect=self.note_layout()
-        if not self.dense and v['phase']=='scheduled':detail_note+=' 北京时间'
+        if not self.dense and v['phase']=='scheduled':detail_note+=get_timezone_display()
         note=QFontMetrics(p.font()).elidedText(detail_note,Qt.TextElideMode.ElideRight,int(note_rect.width()))
         p.drawText(note_rect,Qt.AlignmentFlag.AlignVCenter,note)

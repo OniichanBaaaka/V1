@@ -18,6 +18,7 @@ from enhanced import EnhancedPet,STATE_DIR,CONFIG
 from pet import ROOT,ASSETS,clamp_position
 from enhanced_core import motion_step,clean_text
 from performance_metrics import measured
+from i18n import tr
 from desktop_core import (VERSION,DEFAULTS,normalized,atomic_json,ActionGate,physics_step,
     relative_position,restore_position,local_roam_bounds,local_roam_target)
 from desktop_services import all_items,validate_character,open_codex,autostart_enabled,set_autostart
@@ -57,6 +58,8 @@ class DesktopPet(EnhancedPet):
         self.reactions=StatusReactions(time.monotonic());self.last_reaction=None
         self.character_dir=STATE_DIR/'characters';self.character_dir.mkdir(exist_ok=True)
         self.created_at=time.monotonic();self.decode_error=None
+        from pet_effects import PetEffectsManager
+        self.effects=PetEffectsManager(self)
         super().__init__(monitor)
         # A hidden Qt/native owner can also suppress its tool windows. Keep a
         # logical owner for data/placement, with an independent native card.
@@ -203,6 +206,7 @@ class DesktopPet(EnhancedPet):
         speed=self.settings.get('playback_speed',1)*self.sustained.speed_factor(self.player)
         interval=self.player.next_delay_ms(speed)
         if self.press_feedback and time.monotonic()-self.press_feedback<.5:interval=min(16,interval)
+        if hasattr(self,'effects') and self.effects.has_active_effects():interval=min(16,interval)
         self.tick.setInterval(interval)
 
     def _animate_frame(self):
@@ -220,6 +224,7 @@ class DesktopPet(EnhancedPet):
         if frame is not None:
             self.frames=[frame];self.index=0;self._hit_image=frame.toImage();self.update_frame()
         if self.press_feedback and time.monotonic()-self.press_feedback<.5:self.update()
+        if hasattr(self,'effects') and self.effects.has_active_effects():self.effects.update();self.update()
         if ended:
             if was_sustained:
                 frame,finished=self.sustained.boundary(self.player,self.frame_size)
@@ -306,10 +311,13 @@ class DesktopPet(EnhancedPet):
         return transform
 
     def draw_frame(self,painter,canvas):
+        target=self.frame_target(canvas)
+        if hasattr(self,'effects'):self.effects.render_aura(painter,target)
         painter.save();painter.setTransform(self.frame_transform(canvas),True)
         # The base EnhancedPet mirrors only during walking; call Pet directly.
         from pet import Pet
         Pet.draw_frame(self,painter,canvas);painter.restore()
+        if hasattr(self,'effects'):self.effects.render_emotions(painter,target)
 
     def nativeEvent(self,event_type,message):
         if sys.platform=='win32' and self.enhanced_ready and not self.dragging:
@@ -347,10 +355,19 @@ class DesktopPet(EnhancedPet):
 
     def single_click(self):
         self.last_click=None;self.press_feedback=time.monotonic()
+        if hasattr(self,'effects'):self.effects.spawn_hearts()
         pool=self.manifest.get('clickAnimations') or [v for v in self.variants if v['id'] in ('01','08','09','10','11','17','20','26') ] or self.variants or self.idles
         self.choose(random.choice(pool),interactive=True)
 
+    def mouseDoubleClickEvent(self,event):
+        super().mouseDoubleClickEvent(event)
+
+    def quota(self):
+        if hasattr(self,'effects'):self.effects.spawn_sparkles()
+        super().quota()
+
     def say(self,text,ms=4000):
+        text=tr(text)
         if self.enhanced_ready:
             now=time.monotonic();priority=self._priority or 3
             if now<self.status_hold and priority<getattr(self,'message_priority',0):return
@@ -496,6 +513,7 @@ class DesktopPet(EnhancedPet):
                 self._fx,self._fy=float(self.x()),float(self.y());self.throwing=True
                 self.play(self.manifest.get('dragAnimation') or self.idles[0],'throw')
             else:self.play(self.manifest.get('landingAnimation') or self.idles[0],'landing')
+            if self.enhanced_ready and self.bubble.panel_page!='status':self.bubble._editor_positioned=False
             self.bubble.redraw();self.position_bubble();self.save_settings();return
         super().mouseReleaseEvent(event)
 
@@ -507,6 +525,7 @@ class DesktopPet(EnhancedPet):
         self.drag_samples.clear();self.last_click=None;self.click_timer.stop()
         if self.mode=='drag':self.gate.state='idle';self.idle()
         if was_dragging:self.remember_wander_home();self.save_settings()
+        if self.enhanced_ready and was_dragging and self.bubble.panel_page!='status':self.bubble._editor_positioned=False
         if self.enhanced_ready:self.bubble.redraw();self.position_bubble()
 
     def cancel_lost_grab(self,epoch):
@@ -575,6 +594,14 @@ class DesktopPet(EnhancedPet):
             self._codex_exit_gate.reset()
         old_size=self.height();foot=self.geometry().bottom()+1;center=self.geometry().center().x()
         self.settings.update(values);self.settings=normalized(self.settings)
+        if 'language' in values:
+            from i18n import set_language
+            set_language(self.settings['language'])
+            self.bubble.redraw()
+        if 'timezone' in values:
+            from timezone_utils import set_active_timezone
+            set_active_timezone(self.settings['timezone'])
+            self.bubble.redraw()
         if self._materials_missing:self.settings.update(character_visible=False,bubble=True)
         if 'card_anchor' in values:self._card_anchor=copy.deepcopy(self.settings.get('card_anchor'))
         if (self.settings['no_move'] or self.settings['mouse_through'] or
@@ -813,11 +840,11 @@ class DesktopPet(EnhancedPet):
         self.refresh_quota()
 
     def action_groups(self):
-        return {'待机':self.idles,'转向':self.manifest.get('turnAnimations',[]),'移动':self.manifest.get('moveAnimations',[]),
-            '点击回应':self.manifest.get('clickAnimations') or [v for v in self.variants if v['id'] in ('01','08','09','10','11')],
-            '互动动作':self.variants,'工作动作':[v for v in self.manifest.get('workAnimations',[]) if v], '额度回应（不刷新数据）':[self.manifest['quotaAnimation']] if self.manifest.get('quotaAnimation') else [],
-            '拖拽':[self.manifest['dragAnimation']] if self.manifest.get('dragAnimation') else [],
-            '落地':[self.manifest['landingAnimation']] if self.manifest.get('landingAnimation') else []}
+        return {tr('待机'):self.idles,tr('转向'):self.manifest.get('turnAnimations',[]),tr('移动'):self.manifest.get('moveAnimations',[]),
+            tr('点击回应'):self.manifest.get('clickAnimations') or [v for v in self.variants if v['id'] in ('01','08','09','10','11')],
+            tr('互动动作'):self.variants,tr('工作动作'):[v for v in self.manifest.get('workAnimations',[]) if v], tr('额度回应（不刷新数据）'):[self.manifest['quotaAnimation']] if self.manifest.get('quotaAnimation') else [],
+            tr('拖拽'):[self.manifest['dragAnimation']] if self.manifest.get('dragAnimation') else [],
+            tr('落地'):[self.manifest['landingAnimation']] if self.manifest.get('landingAnimation') else []}
     def populate_tray(self):self.build_menu(self.tray_menu,tray=True)
     def execute_command(self,command,checked=False):
         if command.startswith('mode_'):self.bubble.set_mode(command[5:]);return
@@ -825,16 +852,18 @@ class DesktopPet(EnhancedPet):
         if command in toggles:self.set_option(toggles[command],checked);return
         if command=='status' and not self.settings['bubble']:self.set_option('bubble',True)
         commands={'status':self.open_status,'settings':self.open_settings,'chat':self.open_chat,
+            'pet_heart':lambda:self.effects.spawn_hearts() if hasattr(self,'effects') else None,
             'visible':self.toggle_pet,'recover':self.recover,'position':self.reset_position,
             'walk':lambda:self.set_option('wandering',not self.settings['wandering']),'quit':self.close}
         commands[command]()
     def menu_command(self,menu,command):
-        labels={'status':'查看状态','settings':'桌宠设置…','chat':'和白龙聊天…',
-            'visible':'显示桌面组件' if self._desktop_hidden else '隐藏全部组件','recover':'找回组件并关闭穿透','character':'显示人物',
-            'mode_auto':'自动 / 正常卡片','mode_mini':'胶囊模式','mode_minimal':'极简：额度百分比',
-            'position':'回到当前屏幕右下角','pin':'始终置顶','lock':'锁定人物位置（含拖动）',
-            'through':'鼠标穿透（从托盘恢复）','bubble':'显示面板','detach':'面板位置独立于人物','quit':'退出桌宠',
-            'walk':('自主走动（位置已锁定）' if self.settings['no_move'] else '暂停自主走动' if self.settings['wandering'] else '恢复自主走动')}
+        labels={'status':tr('查看状态'),'settings':tr('桌宠设置…'),'chat':tr('和白龙聊天…'),
+            'pet_heart':tr('抚摸白龙 💖'),
+            'visible':tr('显示桌面组件') if self._desktop_hidden else tr('隐藏全部组件'),'recover':tr('找回组件并关闭穿透'),'character':tr('显示人物'),
+            'mode_auto':tr('自动 / 正常卡片'),'mode_mini':tr('胶囊模式'),'mode_minimal':tr('极简：额度百分比'),
+            'position':tr('回到当前屏幕右下角'),'pin':tr('始终置顶'),'lock':tr('锁定人物位置（含拖动）'),
+            'through':tr('鼠标穿透（从托盘恢复）'),'bubble':tr('显示面板'),'detach':tr('面板位置独立于人物'),'quit':tr('退出桌宠'),
+            'walk':(tr('自主走动（位置已锁定）') if self.settings['no_move'] else tr('暂停自主走动') if self.settings['wandering'] else tr('恢复自主走动'))}
         action=menu.addAction(labels[command]);action.setObjectName('command_'+command)
         key={'character':'character_visible','pin':'on_top','lock':'no_move','through':'mouse_through','bubble':'bubble','detach':'panel_detached'}.get(command)
         if key:action.setCheckable(True);action.setChecked(self.settings[key])
@@ -845,22 +874,22 @@ class DesktopPet(EnhancedPet):
     def build_menu(self,menu,tray=False):
         menu.clear()
         if tray:
-            for command in ('recover','visible','status','settings'):self.menu_command(menu,command)
-            display=menu.addMenu('显示方式');self.menu_command(display,'character');self.menu_command(display,'bubble');self.menu_command(display,'detach')
+            for command in ('recover','visible','status','settings','pet_heart'):self.menu_command(menu,command)
+            display=menu.addMenu(tr('显示方式'));self.menu_command(display,'character');self.menu_command(display,'bubble');self.menu_command(display,'detach')
             for mode in ('auto','mini','minimal'):self.menu_command(display,'mode_'+mode)
             menu.addSeparator();self.menu_command(menu,'quit');return
-        for command in ('bubble','status','chat','walk'):self.menu_command(menu,command)
-        desktop=menu.addMenu('桌面操作')
+        for command in ('bubble','status','chat','pet_heart','walk'):self.menu_command(menu,command)
+        desktop=menu.addMenu(tr('桌面操作'))
         for command in ('character','pin','lock','through','detach'):self.menu_command(desktop,command)
-        display=desktop.addMenu('卡片模式')
+        display=desktop.addMenu(tr('卡片模式'))
         for mode in ('auto','mini','minimal'):self.menu_command(display,'mode_'+mode)
         desktop.addSeparator()
         for command in ('recover','position'):self.menu_command(desktop,command)
-        groups=menu.addMenu('手动动作')
+        groups=menu.addMenu(tr('手动动作'))
         for group,items in self.action_groups().items():
-            sub=groups.addMenu(group)
-            if not items:sub.addAction('专用素材待制作，暂用现有动作').setEnabled(False)
-            for item in items:sub.addAction(item.get('name',item['id']),lambda v=item:self.choose(v,interactive=True,manual=True))
+            sub=groups.addMenu(tr(group))
+            if not items:sub.addAction(tr('专用素材待制作，暂用现有动作')).setEnabled(False)
+            for item in items:sub.addAction(tr(item.get('name',item['id'])),lambda v=item:self.choose(v,interactive=True,manual=True))
         menu.addSeparator()
         for command in ('settings','visible','quit'):self.menu_command(menu,command)
     def context_menu(self,point):

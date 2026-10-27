@@ -15,12 +15,34 @@ from enhanced_core import clean_text
 from typography import FONT_FAMILIES,FONT_CSS,ui_font
 from ui_theme import editor_stylesheet,PRIMARY,ACCENT,SELECTED,DISABLED
 from reset_watch import epoch,local_time,schedule_text,account_reset_text,SOURCE_URL,pending_reset,schedule_key,locally_reset,reset_has_priority
+from i18n import tr
 
 INK=QColor('#393343');MUTED=QColor('#706879');PURPLE=QColor('#8b78a6')
 GREEN=QColor('#b3a5cb');AMBER=QColor('#915e74');TRACK=QColor('#e4dfea')
 CARD_HEIGHT=90
 EXPANDED_WIDTH=360
 EXPANDED_HEIGHT=480
+
+def editor_side_geometry(owner_rect, panel_size, area, gap=16):
+    pw=panel_size.width();ph=panel_size.height()
+    pet_left=owner_rect.left();pet_right=owner_rect.right()
+    pet_center_x=owner_rect.center().x();screen_center_x=area.center().x()
+    space_left=pet_left-area.left();space_right=area.right()-pet_right
+    if pet_center_x>=screen_center_x:
+        if space_left>=pw+gap:x=pet_left-pw-gap
+        elif space_right>=pw+gap:x=pet_right+gap
+        elif space_left>=space_right:x=pet_left-pw-gap
+        else:x=pet_right+gap
+    else:
+        if space_right>=pw+gap:x=pet_right+gap
+        elif space_left>=pw+gap:x=pet_left-pw-gap
+        elif space_right>=space_left:x=pet_right+gap
+        else:x=pet_left-pw-gap
+    x=max(area.left()+8,min(x,area.right()-pw-8))
+    y=owner_rect.bottom()-ph+1
+    y=max(area.top()+8,min(y,area.bottom()-ph-8))
+    return x,y
+
 
 def action_icon(kind):
     pixmap=QPixmap(32,32);pixmap.fill(Qt.GlobalColor.transparent)
@@ -73,10 +95,10 @@ def action_button(kind,tip,text='',parent=None,hit_size=20,keyboard=False,under=
     if kind!='refresh':button.setIcon(action_icon(kind))
     button.setIconSize(QSize(18,18) if kind=='refresh' else QSize(16,16))
     button.setFocusPolicy(Qt.FocusPolicy.StrongFocus if keyboard else Qt.FocusPolicy.NoFocus);button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setToolTip(tip);button.setAccessibleName(tip)
+    button.setToolTip(tr(tip));button.setAccessibleName(tr(tip))
     button.setStyleSheet('QToolButton{'+FONT_CSS+f'border:0;border-radius:6px;color:{PRIMARY};background:transparent;font-size:11px;padding:0;}}QToolButton:hover{{background:#f0eaf5;}}QToolButton:pressed{{background:#e0d3eb;}}QToolButton:checked{{background:{SELECTED};}}QToolButton:disabled{{color:{DISABLED};}}QToolButton:focus{{border:0;background:{SELECTED};}}')
     if text:
-        button.setText(text);button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon if under else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        button.setText(tr(text));button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon if under else Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         if under:button.setFixedSize(hit_size,36)
         else:button.setFixedHeight(28)
     else:button.setFixedSize(hit_size,hit_size)
@@ -359,8 +381,8 @@ def source_button(parent=None,compact=False):
     button.setIcon(action_icon('external'));button.setIconSize(QSize(13,13));button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.setStyleSheet('QToolButton{'+FONT_CSS+'font-size:11px;color:#75618d;border:0;padding:0;background:transparent;} QToolButton:hover{color:#514360;}')
-    button.setToolTip('来源：Codex Resets（第三方）\n点击打开原始公告；预计时间不等于账户额度已到账。')
-    button.setAccessibleName('打开 Codex Resets 第三方公告来源')
+    button.setToolTip(tr('来源：Codex Resets（第三方）\n点击打开原始公告；预计时间不等于账户额度已到账。'))
+    button.setAccessibleName(tr('打开 Codex Resets 第三方公告来源'))
     button.clicked.connect(lambda:QDesktopServices.openUrl(QUrl(SOURCE_URL)));return button
 
 class CompactBubble(Bubble):
@@ -482,16 +504,16 @@ class CompactBubble(Bubble):
         from settings_controls import SlidingSegments
         toolbar=QWidget();toolbar.setObjectName('detail_shortcuts');toolbar.setFixedHeight(32)
         actions=QHBoxLayout(toolbar);actions.setContentsMargins(0,0,0,0);actions.setSpacing(7)
-        tabs=SlidingSegments([('状态','status'),('聊天','chat'),('设置','settings')],compact=True)
+        tabs=SlidingSegments([(tr('状态'),'status'),(tr('聊天'),'chat'),(tr('设置'),'settings')],compact=True)
         tabs.setObjectName('main_navigation');tabs.setCurrentIndex(tabs.findData(self.panel_page),False)
         for key,b in tabs.buttons.items():b.setObjectName('bubble_'+('details' if key=='status' else key))
         tabs.currentIndexChanged.connect(lambda index:self.return_to_status() if tabs.currentData()=='status' else
             self.chatRequested.emit() if tabs.currentData()=='chat' else self.settingsRequested.emit())
         actions.addWidget(tabs,1);self._navigation_segments=tabs
-        for kind,text,tip,key,value in [('pin','置顶','切换始终置顶','on_top',self.pinned),('move','移动','切换桌面自由移动','wandering',self.wandering)]:
+        for kind,text,tip,key,value in [('pin',tr('置顶'),tr('切换始终置顶','Ghim trên cùng'),'on_top',self.pinned),('move',tr('移动', 'Di chuyển'),tr('切换桌面自由移动','Bật/Tắt tự do đi lại'),'wandering',self.wandering)]:
             shortcut=action_button(kind,tip,text,keyboard=self.panel_page!='status');shortcut.setCheckable(True);shortcut.setChecked(value)
             shortcut.toggled.connect(lambda checked,k=key:self.optionRequested.emit(k,checked));actions.addWidget(shortcut)
-            if key=='wandering' and self.movement_locked:shortcut.setEnabled(False);shortcut.setText('已锁定');shortcut.setToolTip('移动已锁定，请在设置中解除锁定')
+            if key=='wandering' and self.movement_locked:shortcut.setEnabled(False);shortcut.setText(tr('已锁定','Đã khóa'));shortcut.setToolTip(tr('移动已锁定，请在设置中解除锁定','Di chuyển đã bị khóa trong Cài đặt'))
         return toolbar
     def _redraw_editor(self):
         self._redrawing=True
@@ -504,10 +526,10 @@ class CompactBubble(Bubble):
             header=QWidget();header.setFixedHeight(28);row=QHBoxLayout(header);row.setContentsMargins(2,0,0,0)
             row.addWidget(self.status_indicator);self.status_indicator.show()
             self.editor_title=QLabel();row.addWidget(self.editor_title,1)
-            codex=action_button('external','打开 Codex','Codex',keyboard=True);codex.setObjectName('open_codex');codex.clicked.connect(lambda:self.codexRequested.emit());row.addWidget(codex)
-            close=action_button('collapse','收起到正常气泡','收起',keyboard=True);close.clicked.connect(self.collapse_to_normal);row.addWidget(close)
+            codex=action_button('external',tr('打开 Codex'),'Codex',keyboard=True);codex.setObjectName('open_codex');codex.clicked.connect(lambda:self.codexRequested.emit());row.addWidget(codex)
+            close=action_button('collapse',tr('收起到正常气泡','Thu gọn về thẻ chuẩn'),tr('收起','Thu gọn'),keyboard=True);close.clicked.connect(self.collapse_to_normal);row.addWidget(close)
             self.add(header);self.add(self.navigation());self.add(self.editor_stack)
-        self.editor_title.setText('白龙 '+('聊天' if self.panel_page=='chat' else '设置'))
+        self.editor_title.setText(tr('白龙') + ' ' + tr('聊天' if self.panel_page=='chat' else '设置'))
         tabs=getattr(self,'_navigation_segments',None)
         if tabs:
             blocked=tabs.blockSignals(True);tabs.setCurrentIndex(tabs.findData(self.panel_page));tabs.blockSignals(blocked)
@@ -516,7 +538,7 @@ class CompactBubble(Bubble):
                 button.setChecked(button.objectName()=='bubble_'+self.panel_page)
             elif button.objectName() in ('bubble_pin','bubble_move'):
                 button.blockSignals(True);button.setChecked(self.pinned if button.objectName()=='bubble_pin' else self.wandering);button.blockSignals(False)
-                if button.objectName()=='bubble_move':button.setEnabled(not self.movement_locked);button.setText('已锁定' if self.movement_locked else '移动')
+                if button.objectName()=='bubble_move':button.setEnabled(not self.movement_locked);button.setText(tr('已锁定','Đã khóa') if self.movement_locked else tr('移动','Di chuyển'))
         screen=self.screen() or QApplication.primaryScreen();area=screen.availableGeometry()
         self.content.setFixedWidth(min(EXPANDED_WIDTH,area.width()-24))
         self.editor_stack.setFixedHeight(max(120,self.expanded_height()-78))
@@ -586,13 +608,13 @@ class CompactBubble(Bubble):
         if changed:self.dataBusyChanged.emit('token',self.token_busy)
     def _status_heading(self):
         indicator=self.status_indicator
-        if indicator.unread:return f'{len(indicator.unread)}条待查看'
+        if indicator.unread:return tr(f'{len(indicator.unread)}条待查看')
         waiting=[v for v in self.roster.items.values() if v['state']=='waiting']
         if waiting or indicator.state=='waiting' or indicator.waiting:
             reasons={v.get('waiting_reason','') for v in waiting}
-            return '待你确认' if reasons=={'approval'} else '待你输入' if reasons=={'input'} else '待你操作'
-        if indicator.state=='interrupted' and not indicator.is_busy():return '已中断'
-        if indicator.state=='offline' and not indicator.is_busy():return '未连接'
+            return tr('待你确认') if reasons=={'approval'} else tr('待你输入') if reasons=={'input'} else tr('待你操作')
+        if indicator.state=='interrupted' and not indicator.is_busy():return tr('已中断')
+        if indicator.state=='offline' and not indicator.is_busy():return tr('未连接')
         return 'Codex'
     def _update_header(self):
         """Use the actual header width for both first layout and live updates."""
@@ -616,8 +638,10 @@ class CompactBubble(Bubble):
         metrics=QFontMetrics(font(12,True));text=metrics.elidedText(heading,Qt.TextElideMode.ElideRight,text_budget)
         title.setText(text);title.setFixedWidth(metrics.horizontalAdvance(text)+2)
         title.parentWidget().setFixedSize(icon_width+title.width()+badge_space,28)
-        title.setToolTip(heading+('\n'+str(active)+' 个会话正在进行' if badge_text else '')+'\n点击打开 Codex')
-        title.setAccessibleName(heading+'；点击打开 Codex')
+        more_sessions = tr(f'{active} 个会话正在进行')
+        open_tip = tr('点击打开 Codex')
+        title.setToolTip(heading+('\n'+more_sessions if badge_text else '')+'\n'+open_tip)
+        title.setAccessibleName(heading+'；'+open_tip)
         header.layout().activate()
     def _refresh_conversation_rows(self):
         if self._speech_text:
@@ -626,15 +650,15 @@ class CompactBubble(Bubble):
         selected,extra=self.roster.selection(self.status_indicator.unread)
         self.status_view.extra=extra
         self.status_view.overflow.setText('+'+str(extra));self.status_view.overflow.setVisible(bool(extra))
-        self.status_view.overflow.setAccessibleName(f'另有 {extra} 个会话，点击切换显示')
+        self.status_view.overflow.setAccessibleName(tr(f'另有 {extra} 个会话，点击切换显示'))
         from conversation_roster import LABELS
         if selected:
-            rows=[(v['session'],'已完成' if v['state']=='complete' else clean_text(v['text'],80)) for v in selected]
-            metadata={v['session']:dict(title=clean_text(v['title'],160),state=v['state']) for v in selected}
+            rows=[(v['session'],tr('已完成') if v['state']=='complete' else tr(clean_text(v['text'],80))) for v in selected]
+            metadata={v['session']:dict(title=tr(clean_text(v['title'],160)),state=v['state']) for v in selected}
             self.status_view.set_conversations(rows,extra,self.expanded,metadata)
         else:
             self.status_view.clear_conversations()
-            self.status_view.set_status('等待 Codex 新消息' if self.roster.items else self.status,self.expanded)
+            self.status_view.set_status(tr('等待 Codex 新消息') if self.roster.items else tr(self.status),self.expanded)
     def refresh_status(self):
         """Keep static cards and chart clocks alive for text-only changes."""
         if self.size_transition.running or self.size_transition.preparing:
@@ -675,7 +699,7 @@ class CompactBubble(Bubble):
         title.setFixedHeight(28)
         title.setFocusPolicy(Qt.FocusPolicy.NoFocus);title.setCursor(Qt.CursorShape.PointingHandCursor)
         title.setStyleSheet('QToolButton{'+FONT_CSS+'font-size:12px;color:#393343;border:0;padding:0;background:transparent;text-align:left;}QToolButton:hover{color:#8b78a6;}')
-        title.setAccessibleName('打开 Codex');title.clicked.connect(lambda:self.codexRequested.emit())
+        title.setAccessibleName(tr('打开 Codex'));title.clicked.connect(lambda:self.codexRequested.emit())
         self._status_title=title
         name_group=QWidget();name_group.setObjectName('codex_heading');name_group.setFixedHeight(28)
         name_row=QHBoxLayout(name_group);name_row.setContentsMargins(0,0,0,0);name_row.setSpacing(2)
@@ -685,12 +709,12 @@ class CompactBubble(Bubble):
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter);name_row.addWidget(badge);self._status_badge=badge
         row.addWidget(name_group);row.addStretch(1)
         self.quota_refresh_button=self.refresh_button;row.addWidget(self.refresh_button);self.refresh_button.show()
-        report_button=action_button('report','打开 / 收起数据面板',hit_size=28);report_button.setObjectName('bubble_report')
+        report_button=action_button('report',tr('打开 / 收起数据面板'),hit_size=28);report_button.setObjectName('bubble_report')
         report_button.clicked.connect(self.reportRequested.emit);row.addWidget(report_button)
         compact_target='minimal' if self.bubble_mode=='minimal' else 'mini'
-        mini=action_button('compact','收起到极简模式' if compact_target=='minimal' else '收起到胶囊模式',hit_size=28)
+        mini=action_button('compact',tr('收起到极简模式') if compact_target=='minimal' else tr('收起到胶囊模式'),hit_size=28)
         mini.setObjectName('bubble_compact');mini.clicked.connect(lambda:self.set_mode(compact_target));row.addWidget(mini)
-        button=action_button('collapse' if self.expanded else 'details','收起详情' if self.expanded else '展开完整状态、来源与重置说明',hit_size=28)
+        button=action_button('collapse' if self.expanded else 'details',tr('收起详情') if self.expanded else tr('展开完整状态、来源与重置说明'),hit_size=28)
         button.clicked.connect(self.toggle_details);row.addWidget(button);self.add(header)
         self._header=header;self._header_actions=[self.refresh_button,report_button,mini,button]
         for target,hint in zip(self._header_actions,('刷新','数据','收起','收回' if self.expanded else '详情')):
@@ -698,7 +722,7 @@ class CompactBubble(Bubble):
         self._update_header()
         if self.expanded:
             self.add(self.navigation())
-            label=self.label('当前任务');label.setObjectName('detail_status_title');label.setStyleSheet(FONT_CSS+'font-size:11px;color:#706879;margin-top:3px;')
+            label=self.label(tr('当前任务'));label.setObjectName('detail_status_title');label.setStyleSheet(FONT_CSS+'font-size:11px;color:#706879;margin-top:3px;')
         self._refresh_conversation_rows()
         self.add(self.status_view)
         if self.show_quota:
@@ -837,7 +861,7 @@ class CompactBubble(Bubble):
         circle_style='QToolButton{border:0;border-radius:20px;background:#fcfafc;}QToolButton:hover{background:#eee8f3;}QToolButton:pressed{background:#e4dbea;}'
         from quick_actions import action_info
         key,title,icon=action_info(self.capsule_action)
-        shortcut=action_button(icon,title,keyboard=True);shortcut.setObjectName('island_shortcut');shortcut.setFixedSize(40,40);shortcut.setIconSize(QSize(18,18))
+        shortcut=action_button(icon,tr(title),keyboard=True);shortcut.setObjectName('island_shortcut');shortcut.setFixedSize(40,40);shortcut.setIconSize(QSize(18,18))
         shortcut.setStyleSheet(circle_style+'QToolButton:focus{border:0;background:#eee8f3;}')
         shortcut.clicked.connect(self.shortcutRequested.emit);row.addWidget(shortcut);self.shortcut_button=shortcut
         if key=='refresh':shortcut.set_busy(self.refresh_busy)
@@ -957,18 +981,28 @@ class CompactBubble(Bubble):
         else:super().contextMenuEvent(event)
     def card_pointer_press(self,event):
         owner=self.owner_pet()
-        if event.button()==Qt.MouseButton.LeftButton and owner and (owner.settings.get('panel_detached') or not owner.settings.get('character_visible',True)) and not self.size_transition.running:
+        if event.button()==Qt.MouseButton.LeftButton and owner and (self.panel_page!='status' or owner.settings.get('panel_detached') or not owner.settings.get('character_visible',True)) and not self.size_transition.running:
             self._card_press=(event.globalPosition().toPoint(),self.pos());self._card_dragged=False;return True
         return False
     def card_pointer_move(self,event):
         if self._card_press and event.buttons()&Qt.MouseButton.LeftButton:
             point,start=self._card_press;delta=event.globalPosition().toPoint()-point
             if delta.manhattanLength()>5 or self._card_dragged:
-                self._card_dragged=True;owner=self.owner_pet();owner.move_card(start+delta);return True
+                self._card_dragged=True
+                if self.panel_page!='status':
+                    target=start+delta
+                    screen=QApplication.screenAt(event.globalPosition().toPoint()) or self.screen() or QApplication.primaryScreen()
+                    area=screen.availableGeometry()
+                    target.setX(max(area.left()+8,min(target.x(),area.right()-self.width()-8)))
+                    target.setY(max(area.top()+8,min(target.y(),area.bottom()-self.height()-8)))
+                    self.move(target)
+                    self._editor_positioned=True
+                    return True
+                owner=self.owner_pet();owner.move_card(start+delta);return True
         return False
     def card_pointer_release(self):
         dragged=self._card_dragged;self._card_press=None;self._card_dragged=False
-        if dragged:self.owner_pet().save_settings()
+        if dragged and self.panel_page=='status':self.owner_pet().save_settings()
         return dragged
     def mousePressEvent(self,event):
         if not self.card_pointer_press(event):super().mousePressEvent(event)

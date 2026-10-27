@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from reset_watch import BEIJING, epoch
 from token_calendar import compact_tokens
+from i18n import tr
 
 
 def _countdown(seconds):
@@ -104,10 +105,10 @@ def today_tokens(tokens, now=None):
             # JSON integers have arbitrary precision; oversized counters must
             # not crash the UI during compact formatting.
             display = '>999T'
-        description = f'今日 Token：{count:,}\n本机 Codex 日志；输入含缓存，输出含推理。此数值不表示套餐额度。'
+        description = f"{tr('今日 Token')}：{count:,}\n{tr('本机 Codex 日志；输入含缓存，输出含推理。此数值不表示套餐额度。')}"
     else:
         display = '待统计'
-        description = '今日 Token 尚未取得有效统计。\n统计口径：本机 Codex 日志；输入含缓存，输出含推理。'
+        description = tr('今日 Token 尚未取得有效统计。\n统计口径：本机 Codex 日志；输入含缓存，输出含推理。')
     if partial:
-        description += '\n部分日志暂不可读，仅包含已读取记录。'
+        description += '\n' + tr('部分日志暂不可读，仅包含已读取记录。')
     return dict(display=display, known=known, partial=partial, description=description)

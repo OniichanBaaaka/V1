@@ -4,8 +4,16 @@ from pathlib import Path
 from unittest.mock import patch
 from windows_entries import write_shortcut,read_shortcut,install_entries,startup_entry,legacy_command
 
+def can_encode_mbcs(text):
+    try:
+        text.encode('mbcs')
+        return True
+    except (UnicodeEncodeError, LookupError):
+        return False
+
 @unittest.skipUnless(sys.platform=='win32','Windows shell shortcuts')
 class EntryIconTests(unittest.TestCase):
+ @unittest.skipUnless(can_encode_mbcs('中文'),'System ANSI code page does not support Chinese characters')
  def test_replaces_arguments_and_icon_in_chinese_path_without_shell_process(self):
   with tempfile.TemporaryDirectory(prefix='bailong-entry-') as folder:
    root=Path(folder)/"中文 空格's";root.mkdir();link=root/'nested/白龙.lnk'
@@ -15,6 +23,7 @@ class EntryIconTests(unittest.TestCase):
    self.assertEqual(data['arguments'],'');self.assertEqual(data['target'].casefold(),str(exe).casefold())
    self.assertEqual(data['icon'].casefold(),str(exe).casefold());self.assertEqual(data['iconIndex'],0)
    self.assertEqual(data['cwd'].casefold(),str(exe.parent).casefold())
+ @unittest.skipUnless(can_encode_mbcs('白龙'),'System ANSI code page does not support Chinese characters')
  def test_upgrade_preserves_unrelated_links_and_retires_only_owned_alias(self):
   with tempfile.TemporaryDirectory(prefix='bailong-alias-') as folder:
    base=Path(folder)/'BailongEnhanced';old=base/'versions/old/BailongEnhanced.exe';new=base/'versions/new/BailongEnhanced.exe'

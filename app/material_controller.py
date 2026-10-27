@@ -141,39 +141,42 @@ class MaterialCleanupJob(QThread):
 class MaterialPanel(QWidget):
     def __init__(self,controller,parent=None):
         super().__init__(parent);self.controller=controller
+        from i18n import tr
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         self.summary=QLabel();self.summary.setWordWrap(True);layout.addWidget(self.summary)
-        self.rollback=QPushButton('回退动画补丁');self.rollback.clicked.connect(controller.rollbackRequested.emit);layout.addWidget(self.rollback)
+        self.rollback=QPushButton(tr('回退动画补丁'));self.rollback.clicked.connect(controller.rollbackRequested.emit);layout.addWidget(self.rollback)
         from settings_controls import SlidingSegments
-        row=QHBoxLayout();self.choice=SlidingSegments([('轻量 512px','light'),('高清 720px','hd')]);row.addWidget(self.choice,1)
-        self.action=QPushButton();row.addWidget(self.action);self.cancel_button=QPushButton('取消');row.addWidget(self.cancel_button);layout.addLayout(row)
+        row=QHBoxLayout();self.choice=SlidingSegments([(tr('轻量 512px'),'light'),(tr('高清 720px'),'hd')]);row.addWidget(self.choice,1)
+        self.action=QPushButton();row.addWidget(self.action);self.cancel_button=QPushButton(tr('取消'));row.addWidget(self.cancel_button);layout.addLayout(row)
         self.progress=QProgressBar();self.progress.setRange(0,1000);layout.addWidget(self.progress)
         self.message=QLabel();self.message.setWordWrap(True);layout.addWidget(self.message)
-        self.remove_button=QPushButton('移除动画资源，仅保留卡片');self.remove_button.setProperty('role','danger');layout.addWidget(self.remove_button)
+        self.remove_button=QPushButton(tr('移除动画资源，仅保留卡片'));self.remove_button.setProperty('role','danger');layout.addWidget(self.remove_button)
         self.remove_button.clicked.connect(controller.removeRequested.emit)
-        note=QLabel('动画按需下载，升级可复用；移除后可重新下载。');note.setWordWrap(True);note.setStyleSheet('font-size:11px;font-weight:500;color:#706879;');layout.addWidget(note)
-        location=QHBoxLayout();self.storage_path=QLabel();self.storage_path.setWordWrap(True);self.storage_path.setMinimumWidth(0);self.storage_path.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);self.storage_path.setAccessibleName('动画资源存储位置');location.addWidget(self.storage_path,1)
-        self.storage_button=QPushButton('更改位置');self.storage_button.clicked.connect(self.choose_location);location.addWidget(self.storage_button);layout.addLayout(location)
+        note=QLabel(tr('动画按需下载，升级可复用；移除后可重新下载。'));note.setWordWrap(True);note.setStyleSheet('font-size:11px;font-weight:500;color:#706879;');layout.addWidget(note)
+        location=QHBoxLayout();self.storage_path=QLabel();self.storage_path.setWordWrap(True);self.storage_path.setMinimumWidth(0);self.storage_path.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred);self.storage_path.setAccessibleName(tr('动画资源存储位置'));location.addWidget(self.storage_path,1)
+        self.storage_button=QPushButton(tr('更改位置'));self.storage_button.clicked.connect(self.choose_location);location.addWidget(self.storage_button);layout.addLayout(location)
         self.choice.setCurrentIndex(max(0,self.choice.findData(controller.store.current)))
         self.choice.currentIndexChanged.connect(lambda:self.refresh(controller.snapshot()));self.action.clicked.connect(lambda:controller.request(self.choice.currentData()));self.cancel_button.clicked.connect(controller.cancel)
         controller.changed.connect(self.refresh);self.refresh(controller.snapshot())
     def choose_location(self):
-        chosen=QFileDialog.getExistingDirectory(self,'选择动画资源位置',str(self.controller.store.cache.parent))
+        from i18n import tr
+        chosen=QFileDialog.getExistingDirectory(self,tr('选择动画资源位置'),str(self.controller.store.cache.parent))
         if not chosen:return
         target=Path(chosen)
         if target.name!='BailongMaterials':target=target/'BailongMaterials'
-        text='将已下载的内置动画迁移到：\n'+str(target)+'\n\n校验并切换成功后清理原缓存，之后的素材下载使用新目录。程序自带轻量素材随程序目录保存。'
-        if QMessageBox.question(self,'迁移动画资源',text)==QMessageBox.StandardButton.Yes:self.controller.move_location(target)
+        text=tr('将已下载的内置动画迁移到：\n')+str(target)+tr('\n\n校验并切换成功后清理原缓存，之后的素材下载使用新目录。程序自带轻量素材随程序目录保存。')
+        if QMessageBox.question(self,tr('迁移动画资源'),text)==QMessageBox.StandardButton.Yes:self.controller.move_location(target)
     def refresh(self,s):
+        from i18n import tr
         self.rollback.setVisible(bool(s.get('canRollback')));self.rollback.setEnabled(not s['busy'])
-        self.summary.setText('当前：'+({'hd':'高清 720px','light':'轻量 512px'}.get(s['current'],'仅卡片')))
+        self.summary.setText(tr('当前：')+({'hd':tr('高清 720px'),'light':tr('轻量 512px')}.get(s['current'],tr('仅卡片'))))
         tier=self.choice.currentData();busy=s['busy'] or s['phase']=='pending'
         self.storage_path.setText(s['storagePath']);self.storage_button.setEnabled(not busy)
         self.choice.setEnabled(not busy);self.action.setEnabled(s['supported'] and not busy and tier!=s['current'])
         cached=s.get('hdCached' if tier=='hd' else 'lightCached',False)
-        self.action.setText('下载并启用' if not cached else '启用动画' if s['current'] is None else '切换画质')
+        self.action.setText(tr('下载并启用') if not cached else tr('启用动画') if s['current'] is None else tr('切换画质'))
         self.remove_button.setEnabled(s['supported'] and not busy)
-        self.cancel_button.setVisible(s['busy'] and s['phase'] not in ('pending','removing'));self.cancel_button.setEnabled(s['busy']);self.message.setText(s['message'] or s.get('locationError',''))
+        self.cancel_button.setVisible(s['busy'] and s['phase'] not in ('pending','removing'));self.cancel_button.setEnabled(s['busy']);self.message.setText(tr(s['message']) if s.get('message') else tr(s.get('locationError','')))
         self.progress.setVisible(s['busy'])
         total=s['total'];self.progress.setRange(0,1000 if total else 0)
         if total:self.progress.setValue(min(1000,round(s['downloaded']*1000/total)));self.progress.setFormat(f"{s['downloaded']/1048576:.1f} / {total/1048576:.1f} MB")

@@ -46,9 +46,11 @@ class PlaybackClockTests(unittest.TestCase):
             with patch('stream_player.time.perf_counter',return_value=.15):p.advance(16)
             self.assertEqual(p.frame_index,1)
             with patch('stream_player.time.perf_counter',return_value=.15):frame=p.resize(32)
+            self.assertIsNotNone(frame);assert frame is not None
             self.assertEqual(frame.width(),32);self.assertEqual(p.frame_index,1)
             self.assertAlmostEqual(p.next_time,.05,places=6)
             with patch('stream_player.time.perf_counter',return_value=.15):p.resize(64)
             self.assertAlmostEqual(p.next_time,.05,places=6);p.close()
+            if p.thread and p.thread.is_alive():p.thread.join(timeout=1.0)
 
 if __name__=='__main__':unittest.main()

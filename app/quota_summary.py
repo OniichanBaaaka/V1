@@ -7,6 +7,7 @@ from compact_bubble import font,INK,MUTED
 from quota_summary_data import quota_items,today_tokens
 from reset_watch import local_time
 from ui_theme import QUOTA_WEEK,QUOTA_FIVE,QUOTA_LOW
+from i18n import tr
 
 HEIGHT=102
 
@@ -148,7 +149,7 @@ class QuotaSummary(QWidget):
                 p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor('#e6dcec' if self.pressed else '#ede7f2'));p.drawRoundedRect(rect,7,7)
             y=(0 if single else index*48)+self.row_shift(index)
             p.setFont(font(11,True));p.setPen(MUTED)
-            label='周' if not single and index==self.week_index and self.anomaly else item['label']
+            label=tr('周') if not single and index==self.week_index and self.anomaly else tr(item['label'])
             p.drawText(QRectF(10,y+7,self.width()-20,18),Qt.AlignmentFlag.AlignVCenter,label)
             value=item['display'];color=quota_color(item) if item['low'] else INK
             p.setPen(color);p.setFont(font(28 if single else 18,True))
@@ -157,8 +158,8 @@ class QuotaSummary(QWidget):
             if QFontMetrics(p.font()).horizontalAdvance(value)>value_rect.width():p.setFont(font(22 if single else 14,True))
             p.drawText(value_rect,Qt.AlignmentFlag.AlignVCenter|(Qt.AlignmentFlag.AlignLeft if single else Qt.AlignmentFlag.AlignRight),value)
             self._track(p,self.track_rect(index),item)
-            text=item['reset_text']
-            if self.active==index and item['reset_at'] and not item['expired']:text=local_time(item['reset_at'])+' 重置'
+            text=tr(item['reset_text'])
+            if self.active==index and item['reset_at'] and not item['expired']:text=local_time(item['reset_at'])+' '+tr('重置')
             p.setPen(QColor('#98566d') if item['expired'] else MUTED);p.setFont(font(10 if single else 9))
             text=QFontMetrics(p.font()).elidedText(text,Qt.TextElideMode.ElideRight,self.width()-20)
             p.drawText(QRectF(10,80+y if single else y+36,self.width()-20,15),Qt.AlignmentFlag.AlignVCenter,text)
@@ -195,8 +196,8 @@ class TodayTokens(QWidget):
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setPen(Qt.PenStyle.NoPen)
         p.setBrush(QColor('#e6dcec' if self.pressed else '#e8def0' if self.selected else '#eee7f3' if self.hovered else '#f5f2f7'));p.drawRoundedRect(QRectF(self.rect()),6,6)
-        p.setPen(MUTED);p.setFont(font(10));p.drawText(QRectF(8,0,69,self.height()),Qt.AlignmentFlag.AlignVCenter,'今日 Token')
+        p.setPen(MUTED);p.setFont(font(10));p.drawText(QRectF(8,0,80,self.height()),Qt.AlignmentFlag.AlignVCenter,tr('今日 Token'))
         p.setFont(font(12,True));p.setPen(INK)
-        value=self.data['display']+(' 部分' if self.data['partial'] else '')
-        p.drawText(QRectF(77,0,self.width()-128,self.height()),Qt.AlignmentFlag.AlignVCenter,value)
+        value=tr(self.data['display'])+((' '+tr('部分')) if self.data['partial'] else '')
+        p.drawText(QRectF(92,0,self.width()-140,self.height()),Qt.AlignmentFlag.AlignVCenter,value)
         p.setPen(QColor('#75618d') if self.selected else MUTED);p.setFont(font(10,self.selected));p.drawText(QRectF(self.width()-45,0,37,self.height()),Qt.AlignmentFlag.AlignVCenter|Qt.AlignmentFlag.AlignRight,'24h ›')

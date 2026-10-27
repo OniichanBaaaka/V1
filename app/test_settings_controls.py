@@ -106,6 +106,27 @@ class ControlsTests(unittest.TestCase):
             QTest.keyClick(w,Qt.Key.Key_Up);self.assertAlmostEqual(w.value(),start+step)
             w.setReadOnly(True);self.assertFalse(w.plus.isEnabled());self.assertFalse(w.minus.isEnabled())
             w.hide();self.assertEqual(w.plus.animation.state(),w.plus.animation.State.Stopped)
+    def test_settings_language_switch_and_retranslate(self):
+        from desktop_settings import SettingsDialog
+        from i18n import set_language, LANG_ZH, LANG_EN, LANG_VI
+        pet=PetStub()
+        with patch('desktop_settings.autostart_enabled',return_value=False),patch('codex_startup.enabled',return_value=False):
+            settings=SettingsDialog(pet,embedded=True)
+        # Test retranslating to EN
+        set_language(LANG_EN)
+        settings.retranslate_ui()
+        self.assertEqual(settings.apply_button.text(),'Apply')
+        self.assertEqual(settings.tabs.tabText(0),'Interface')
+        # Test retranslating to VI
+        set_language(LANG_VI)
+        settings.retranslate_ui()
+        self.assertEqual(settings.apply_button.text(),'Áp dụng')
+        self.assertEqual(settings.tabs.tabText(0),'Giao diện')
+        # Test restoring to ZH
+        set_language(LANG_ZH)
+        settings.retranslate_ui()
+        self.assertEqual(settings.apply_button.text(),'应用')
+        self.assertEqual(settings.tabs.tabText(0),'面板')
 
 
 if __name__=='__main__':unittest.main()

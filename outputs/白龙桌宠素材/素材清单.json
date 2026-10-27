@@ -324,7 +324,7 @@
     "id": "drag",
     "name": "拖拽",
     "file": "拖拽动作/拖拽-透明.webp",
-    "durationMs": 4250,
+    "durationMs": 4760,
     "renderScale": 1.0,
     "renderOffset": [
       0.0,
@@ -333,7 +333,7 @@
     "renderAnchor": "bottom-center",
     "playbackFile": "quality-v1/drag.webp",
     "originalPlaybackFile": "拖拽动作/拖拽-透明.webp",
-    "originalDurationMs": 4000,
+    "originalDurationMs": 4760,
     "qualityRevision": 1
   },
   "landingAnimation": {

@@ -63,6 +63,8 @@ class TargetTests(unittest.TestCase):
 class LogTrackingTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.home=Path(self.temp.name);(self.home/'sessions').mkdir()
+        try:os.utime(self.home/'sessions',(1000000000,1000000000))
+        except OSError:pass
     def tearDown(self):self.temp.cleanup()
     def log(self,i,child=False):
         p=self.home/'sessions'/('rollout-'+sid(i)+'.jsonl')

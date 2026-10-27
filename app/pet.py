@@ -213,6 +213,10 @@ class Pet(QWidget):
             positions.append((score,x,y))
         _,x,y=min(positions,key=lambda item:item[0]);self.bubble.move(x,y)
     def say(self,text,ms=4000):
+        try:
+            from i18n import tr
+            text=tr(text)
+        except Exception:pass
         self.bubble_timer.stop();self.bubble.message(text);self.position_bubble()
         if ms:self.bubble_timer.start(ms)
     def dismiss_bubble(self):
