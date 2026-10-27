@@ -100,7 +100,13 @@ def restore_data(data_root,backup,install_root):
         target=data_root/name;temp=target.with_name(name+'.restore.tmp')
         shutil.copy2(backup/name,temp);os.replace(temp,target)
 
-def deploy_directory(source,startup,root=None,data_root=None,progress=print):
+def _safe_print(text):
+    try:print(text)
+    except (UnicodeEncodeError,OSError):
+        try:print(str(text).encode('ascii',errors='backslashreplace').decode('ascii'))
+        except Exception:pass
+
+def deploy_directory(source,startup,root=None,data_root=None,progress=_safe_print):
     from installer import ROOT,DATA,deploy,VERSION
     source=Path(source).absolute();root=Path(root or ROOT).resolve();data_root=Path(data_root or DATA)
     inspect_source(source,VERSION)  # Reject corrupt/unversioned builds before stopping the old pet.

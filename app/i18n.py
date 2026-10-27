@@ -899,6 +899,61 @@ VI_STRINGS = {
     '；服务说明：': '; Chi tiết từ dịch vụ: ',
     '；上条消息已保留，可重试。': '; tin nhắn trước đã được giữ lại, có thể thử lại.',
     '白龙娘': 'Bé Long',
+    ' 已用 ': ' Đã dùng ',
+    '5小时额度 ': 'Hạn ngạch 5h ',
+    'Token用量柱状图与今日小时曲线': 'Biểu đồ cột lượng Token và đường cong theo giờ hôm nay',
+    'WSL': 'WSL',
+    'Windows': 'Windows',
+    '上一周期暂不能用于比较': 'Chu kỳ trước tạm thời chưa thể dùng để so sánh',
+    '上涨达到': 'Tăng đạt mức',
+    '下次重置 ': 'Reset tiếp theo ',
+    '下降达到': 'Giảm đạt mức',
+    '与上一周期比较总量': 'So sánh tổng lượng với chu kỳ trước',
+    '主模型用量占比达到 70% 后，再比较总量。': 'Khi tỷ lệ mô hình chính đạt từ 70% trở lên mới so sánh tổng lượng.',
+    '仅对比上一周期：两轮均观察至少 20 个百分点、至少 3 个不同余额读数；同套餐、相近主模型与输入输出比例，且重置类型一致。': 'Chỉ so sánh với chu kỳ liền trước: Cả hai chu kỳ quan sát tối thiểu 20 điểm %, tối thiểu 3 lần đọc số dư khác nhau; cùng gói, tỷ lệ mô hình chính và input/output tương đồng, và cùng kiểu reset.',
+    '仅视频': 'Chỉ video',
+    '全屏时让位': 'Nhường chỗ khi toàn màn hình',
+    '刷新后再比较总量。': 'Làm mới dữ liệu trước khi so sánh tổng lượng.',
+    '卡片与快捷入口': 'Thẻ & Lối tắt',
+    '卡片显示模式': 'Chế độ hiển thị thẻ',
+    '只在桌宠所在屏幕被窗口真正全屏占用时生效。游戏和视频模式隐藏人物和面板，仅保留托盘额度环；不会因完成提醒重新置顶。浏览器、办公和系统窗口不会按游戏处理。': 'Chỉ có hiệu lực khi màn hình của Bé Long bị một cửa sổ chiếm trọn toàn màn hình (fullscreen). Chế độ trò chơi và video sẽ ẩn nhân vật và các bảng, chỉ giữ lại vòng hạn ngạch ở khay hệ thống; không tự động đưa lên trước vì thông báo hoàn thành. Cửa sổ trình duyệt, văn phòng và hệ thống không tính là trò chơi.',
+    '周额度 ': 'Hạn ngạch tuần ',
+    '基于本机额度与 Token 记录估算': 'Ước tính dựa trên hạn ngạch máy và nhật ký Token',
+    '多次读数确认回升，这轮暂不用于总量比较。': 'Nhiều lần đọc xác nhận hạn ngạch đã hồi phục, chu kỳ này tạm không dùng để so sánh tổng lượng.',
+    '套餐变化，不直接比较': 'Gói cước thay đổi, không so sánh trực tiếp',
+    '对照紧邻的上一周期，未混入更早的周期。': 'So sánh trực tiếp với chu kỳ liền kề trước đó, không bị lẫn với các chu kỳ cũ hơn.',
+    '已安排 · 时间待公布': 'Đã lên lịch · Chờ công bố thời gian',
+    '已完成 · 仍有任务': 'Đã xong · Vẫn còn tác vụ',
+    '已确认': 'Đã xác nhận',
+    '已过，待确认': 'Đã qua, chờ xác nhận',
+    '截至 ': 'Tính đến ',
+    '收回': 'Thu về',
+    '改用当前套餐重新积累可比周期。': 'Chuyển sang gói hiện tại để bắt đầu tích lũy chu kỳ so sánh mới.',
+    '数据': 'Dữ liệu',
+    '显示 / 隐藏气泡': 'Hiện / Ẩn bong bóng',
+    '有重置公告待落实，点击查看': 'Có thông báo reset cần kiểm tra, nhấp để xem',
+    '未知': 'Chưa rõ',
+    '本机额度已重置 · 公告仍待确认': 'Hạn ngạch trên máy đã reset · Thông báo vẫn đang chờ xác nhận',
+    '查看额外重置公告': 'Xem thông báo reset bổ sung',
+    '游戏和视频': 'Trò chơi và Video',
+    '白龙桌宠增强版': 'Bé Long Để Bàn Bản Nâng Cao',
+    '立即查询额度': 'Kiểm tra hạn ngạch ngay',
+    '等待上一周期的有效记录。': 'Đang chờ bản ghi hợp lệ từ chu kỳ trước.',
+    '等待刷新': 'Đang chờ làm mới',
+    '等待后续读数确认，再继续估算与比较。': 'Chờ các lần đọc tiếp theo xác nhận rồi mới tiếp tục ước tính và so sánh.',
+    '统计暂不可用': 'Thống kê tạm thời chưa sẵn sàng',
+    '缺少与额度读数对应的 Token，暂不能比较。': 'Thiếu Token tương ứng với số đọc hạn ngạch, tạm thời chưa thể so sánh.',
+    '自动模式闲置后收为胶囊；手动选择胶囊或极简后不会因新状态自动展开。': 'Chế độ tự động sẽ thu về dạng viên thuốc khi rảnh; khi chọn thủ công dạng viên thuốc hoặc tối giản sẽ không tự bung ra khi có trạng thái mới.',
+    '补齐本机记录后再判断总量变化。': 'Bổ sung đầy đủ bản ghi trên máy trước khi đánh giá biến động tổng lượng.',
+    '重置时间未知': 'Thời gian reset chưa rõ',
+    '随机播放动作': 'Phát động tác ngẫu nhiên',
+    '需要主模型及输入输出记录，才能筛选相近周期。': 'Cần có bản ghi mô hình chính và input/output để lọc các chu kỳ tương đồng.',
+    '需要确认同一套餐，避免把套餐差异当作缩水。': 'Cần xác nhận cùng gói dịch vụ để tránh nhầm lẫn chênh lệch gói thành giảm hạn ngạch.',
+    '需要至少 3 个不同的剩余额度读数。': 'Cần có tối thiểu 3 lần đọc số dư hạn ngạch khác nhau.',
+    '预计': 'Dự kiến',
+    '额度变化提醒': 'Cảnh báo biến động hạn ngạch',
+    '额度未知': 'Hạn ngạch chưa rõ',
+    '额度读数回升，暂停比较': 'Số đọc hạn ngạch tăng trở lại, tạm dừng so sánh',
 }
 
 # Complete English translation dictionary
@@ -1787,6 +1842,61 @@ EN_STRINGS = {
     '；服务说明：': '; Service note: ',
     '；上条消息已保留，可重试。': '; previous message kept, you can retry.',
     '白龙娘': 'Bailong',
+    ' 已用 ': ' Used ',
+    '5小时额度 ': '5h Quota ',
+    'Token用量柱状图与今日小时曲线': "Token usage bar chart and today's hourly curve",
+    'WSL': 'WSL',
+    'Windows': 'Windows',
+    '上一周期暂不能用于比较': 'Previous cycle cannot be used for comparison yet',
+    '上涨达到': 'Increase reaches',
+    '下次重置 ': 'Next reset ',
+    '下降达到': 'Decline reaches',
+    '与上一周期比较总量': 'Compare total volume with previous cycle',
+    '主模型用量占比达到 70% 后，再比较总量。': 'Compare total volume only after main model usage reaches 70%.',
+    '仅对比上一周期：两轮均观察至少 20 个百分点、至少 3 个不同余额读数；同套餐、相近主模型与输入输出比例，且重置类型一致。': 'Compare only with immediate previous cycle: Both cycles observed at least 20 percentage points and 3 distinct readings; same plan, similar model & I/O ratio, matching reset type.',
+    '仅视频': 'Video only',
+    '全屏时让位': 'Yield on fullscreen',
+    '刷新后再比较总量。': 'Refresh before comparing total volume.',
+    '卡片与快捷入口': 'Card & Shortcuts',
+    '卡片显示模式': 'Card Display Mode',
+    '只在桌宠所在屏幕被窗口真正全屏占用时生效。游戏和视频模式隐藏人物和面板，仅保留托盘额度环；不会因完成提醒重新置顶。浏览器、办公和系统窗口不会按游戏处理。': "Takes effect only when the pet's display is truly occupied in fullscreen mode. Game and video modes hide the character and panels, leaving only the tray quota ring; will not re-surface on top due to completion alerts. Browser, office, and system windows are not treated as games.",
+    '周额度 ': 'Weekly Quota ',
+    '基于本机额度与 Token 记录估算': 'Estimated from local quota and Token logs',
+    '多次读数确认回升，这轮暂不用于总量比较。': 'Multiple readings confirmed quota recovery; this cycle is temporarily excluded from total comparison.',
+    '套餐变化，不直接比较': 'Plan changed, no direct comparison',
+    '对照紧邻的上一周期，未混入更早的周期。': 'Compared against the immediate previous cycle without mixing older cycles.',
+    '已安排 · 时间待公布': 'Scheduled · Time TBA',
+    '已完成 · 仍有任务': 'Finished · Remaining tasks exist',
+    '已确认': 'Confirmed',
+    '已过，待确认': 'Passed, awaiting confirmation',
+    '截至 ': 'As of ',
+    '收回': 'Collapse',
+    '改用当前套餐重新积累可比周期。': 'Switching to current plan to accumulate comparable cycles.',
+    '数据': 'Data',
+    '显示 / 隐藏气泡': 'Show / Hide Bubble',
+    '有重置公告待落实，点击查看': 'Reset announcement pending, click to view',
+    '未知': 'Unknown',
+    '本机额度已重置 · 公告仍待确认': 'Local quota reset · Announcement pending confirmation',
+    '查看额外重置公告': 'View extra reset announcements',
+    '游戏和视频': 'Games & Video',
+    '白龙桌宠增强版': 'Codex Desktop Pet Enhanced',
+    '立即查询额度': 'Check Quota Now',
+    '等待上一周期的有效记录。': 'Awaiting valid records from the previous cycle.',
+    '等待刷新': 'Waiting for refresh',
+    '等待后续读数确认，再继续估算与比较。': 'Awaiting subsequent readings before resuming estimation and comparison.',
+    '统计暂不可用': 'Statistics temporarily unavailable',
+    '缺少与额度读数对应的 Token，暂不能比较。': 'Missing Token data corresponding to quota readings; cannot compare yet.',
+    '自动模式闲置后收为胶囊；手动选择胶囊或极简后不会因新状态自动展开。': 'Auto mode collapses to capsule when idle; manually selecting capsule or minimal will not auto-expand on new status.',
+    '补齐本机记录后再判断总量变化。': 'Complete local logs before assessing total volume changes.',
+    '重置时间未知': 'Reset time unknown',
+    '随机播放动作': 'Play Random Action',
+    '需要主模型及输入输出记录，才能筛选相近周期。': 'Requires main model and I/O records to filter comparable cycles.',
+    '需要确认同一套餐，避免把套餐差异当作缩水。': 'Needs same plan confirmation to avoid mistaking plan differences for quota cuts.',
+    '需要至少 3 个不同的剩余额度读数。': 'Requires at least 3 distinct remaining quota readings.',
+    '预计': 'Estimated',
+    '额度变化提醒': 'Quota change alert',
+    '额度未知': 'Quota unknown',
+    '额度读数回升，暂停比较': 'Quota reading rebounded, pausing comparison',
 }
 def set_language(lang_code: str) -> None:
     """Set active language code."""
@@ -1848,7 +1958,13 @@ def tr(text: str, default: str = None) -> str:
             return f"{m.group(1)} to review"
         return f"{m.group(1)} chờ xem"
 
-    # Dynamic next reset: 下次 ...
+    # Dynamic next reset: 下次重置 X
+    m = re.match(r"^下次重置\s*(.+)$", text)
+    if m:
+        tm = m.group(1)
+        return f"Next reset {tm}" if _CURRENT_LANG == LANG_EN else f"Reset tiếp theo {tm}"
+
+    # Dynamic next: 下次 ...
     m = re.match(r"^下次\s*(\S.*)$", text)
     if m:
         if _CURRENT_LANG == LANG_EN:
@@ -1989,6 +2105,17 @@ def tr(text: str, default: str = None) -> str:
         if _CURRENT_LANG == LANG_EN:
             return f"Remaining {m.group(1)}"
         return f"Còn lại {m.group(1)}"
+
+    # Dynamic quota tray title: (周|5小时)?额度 X% / 待刷新 / 未知
+    m = re.match(r"^(?:(周|5小时))?额度\s*(.+)$", text)
+    if m:
+        pfx, amt = m.group(1), m.group(2)
+        translated_amt = tr(amt)
+        if pfx == '周':
+            return f"Weekly Quota {translated_amt}" if _CURRENT_LANG == LANG_EN else f"Hạn ngạch tuần {translated_amt}"
+        elif pfx == '5小时':
+            return f"5h Quota {translated_amt}" if _CURRENT_LANG == LANG_EN else f"Hạn ngạch 5h {translated_amt}"
+        return f"Quota {translated_amt}" if _CURRENT_LANG == LANG_EN else f"Hạn ngạch {translated_amt}"
 
     return text
 

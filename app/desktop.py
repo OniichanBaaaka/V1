@@ -874,11 +874,16 @@ class DesktopPet(EnhancedPet):
     def build_menu(self,menu,tray=False):
         menu.clear()
         if tray:
-            for command in ('recover','visible','status','settings','pet_heart'):self.menu_command(menu,command)
+            tray_cmds=['recover','visible','status','settings']
+            if getattr(self,'effects',None) is not None:tray_cmds.append('pet_heart')
+            for command in tray_cmds:self.menu_command(menu,command)
             display=menu.addMenu(tr('显示方式'));self.menu_command(display,'character');self.menu_command(display,'bubble');self.menu_command(display,'detach')
             for mode in ('auto','mini','minimal'):self.menu_command(display,'mode_'+mode)
             menu.addSeparator();self.menu_command(menu,'quit');return
-        for command in ('bubble','status','chat','pet_heart','walk'):self.menu_command(menu,command)
+        main_cmds=['bubble','status','chat']
+        if getattr(self,'effects',None) is not None:main_cmds.append('pet_heart')
+        main_cmds.append('walk')
+        for command in main_cmds:self.menu_command(menu,command)
         desktop=menu.addMenu(tr('桌面操作'))
         for command in ('character','pin','lock','through','detach'):self.menu_command(desktop,command)
         display=desktop.addMenu(tr('卡片模式'))

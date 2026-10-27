@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QWidget,QToolTip
 from typography import ui_font
 from ui_theme import SURFACE,INK,MUTED,BORDER
 from settings_controls import motion_enabled
+from i18n import tr
 
 HOVER_DELAY_MS=500
 _TRAY_HOOKS={}
@@ -200,7 +201,7 @@ class TrayMouseHook:
 class TrayHints(QObject):
     """Track position only while actually hovering; no idle cursor polling."""
     def __init__(self,tray,parent):
-        super().__init__(parent);self.tray=tray;self.popup=HintBubble();self.title='额度未知';self.subtitle='等待刷新'
+        super().__init__(parent);self.tray=tray;self.popup=HintBubble();self.title=tr('额度未知');self.subtitle=tr('等待刷新')
         self.hovering=False;self.hook=TrayMouseHook(self.enter,self.dismiss)
         self.delay=QTimer(self);self.delay.setSingleShot(True);self.delay.setInterval(HOVER_DELAY_MS);self.delay.timeout.connect(self._show)
         self.watch=QTimer(self);self.watch.setInterval(100);self.watch.timeout.connect(self._check)

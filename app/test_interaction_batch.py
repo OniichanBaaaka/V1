@@ -114,15 +114,19 @@ class InteractionTests(unittest.TestCase):
         self.assertTrue(s.fields['self_talk'].isChecked())
 
     def test_menus_have_separate_roles_and_share_live_settings(self):
-        menu=QMenu();self.pet.build_menu(menu);self.assertEqual(len([a for a in menu.actions() if not a.isSeparator()]),9)
+        from i18n import tr
+        has_effects = getattr(self.pet, 'effects', None) is not None
+        expected_menu = 10 if has_effects else 9
+        expected_tray = 7 if has_effects else 6
+        menu=QMenu();self.pet.build_menu(menu);self.assertEqual(len([a for a in menu.actions() if not a.isSeparator()]),expected_menu)
         panel=next(a for a in menu.actions() if a.objectName()=='command_bubble');self.assertTrue(panel.isCheckable())
-        tray=QMenu();self.pet.build_menu(tray,tray=True);self.assertEqual(len([a for a in tray.actions() if not a.isSeparator()]),6)
-        self.assertIn('找回组件并关闭穿透',[a.text() for a in tray.actions()])
+        tray=QMenu();self.pet.build_menu(tray,tray=True);self.assertEqual(len([a for a in tray.actions() if not a.isSeparator()]),expected_tray)
+        self.assertTrue(any(a.objectName()=='command_recover' or a.text() in ('找回组件并关闭穿透', tr('找回组件并关闭穿透')) for a in tray.actions()))
         pin=next(a for a in menu.findChildren(__import__('PySide6.QtGui',fromlist=['QAction']).QAction) if a.objectName()=='command_pin')
         pin.trigger();settle(self.pet);self.assertFalse(self.pet.settings['on_top'])
         self.pet.apply_settings(dict(no_move=True,mouse_through=True));self.pet.hide();self.pet.bubble.hide()
         self.pet.build_menu(menu);walk=next(a for a in menu.actions() if a.objectName()=='command_walk')
-        self.assertFalse(walk.isEnabled());self.assertIn('已锁定',walk.text())
+        self.assertFalse(walk.isEnabled());self.assertTrue('已锁定' in walk.text() or tr('已锁定') in walk.text())
         self.pet.execute_command('recover');self.assertTrue(self.pet.isVisible());self.assertFalse(self.pet.settings['mouse_through'])
 
     def test_recover_from_tray_restores_panel_when_both_surfaces_are_hidden(self):

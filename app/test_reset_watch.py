@@ -12,6 +12,20 @@ def feed(events=None,scheduled=None):
     return normalize_feed({'events':events or [],'scheduled':scheduled})
 
 class ResetTests(unittest.TestCase):
+    def setUp(self):
+        from timezone_utils import set_active_timezone, get_active_timezone_key
+        from i18n import set_language, get_language, LANG_ZH
+        self._orig_tz = get_active_timezone_key()
+        self._orig_lang = get_language()
+        set_active_timezone('UTC+8')
+        set_language(LANG_ZH)
+
+    def tearDown(self):
+        from timezone_utils import set_active_timezone
+        from i18n import set_language
+        set_active_timezone(self._orig_tz)
+        set_language(self._orig_lang)
+
     def test_pending_survives_deadline_missing_schedule_and_restart_until_confirmed(self):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'state.json';t=ResetTracker(path)

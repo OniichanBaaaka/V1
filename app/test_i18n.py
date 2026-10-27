@@ -100,6 +100,56 @@ class I18nTests(unittest.TestCase):
         self.assertIn("Today's Tokens: 0", tr(token_caption))
         self.assertEqual(tr("请填写服务的 API 地址。"), "Please enter the service API URL.")
 
+    def test_v120_v121_translations_vi(self):
+        set_language(LANG_VI)
+        self.assertEqual(tr("额度变化提醒"), "Cảnh báo biến động hạn ngạch")
+        self.assertEqual(tr("下降达到"), "Giảm đạt mức")
+        self.assertEqual(tr("上涨达到"), "Tăng đạt mức")
+        self.assertEqual(tr("全屏时让位"), "Nhường chỗ khi toàn màn hình")
+        self.assertEqual(tr("仅视频"), "Chỉ video")
+        self.assertEqual(tr("游戏和视频"), "Trò chơi và Video")
+        self.assertEqual(tr("卡片显示模式"), "Chế độ hiển thị thẻ")
+        self.assertEqual(tr("自动"), "Tự động")
+        self.assertEqual(tr("胶囊"), "Viên thuốc")
+        self.assertEqual(tr("极简"), "Tối giản")
+        self.assertEqual(tr("卡片与快捷入口"), "Thẻ & Lối tắt")
+        self.assertEqual(tr("与上一周期比较总量"), "So sánh tổng lượng với chu kỳ trước")
+        self.assertEqual(tr("白龙桌宠增强版"), "Bé Long Để Bàn Bản Nâng Cao")
+        self.assertEqual(tr("立即查询额度"), "Kiểm tra hạn ngạch ngay")
+        self.assertEqual(tr("随机播放动作"), "Phát động tác ngẫu nhiên")
+        self.assertEqual(tr("显示 / 隐藏气泡"), "Hiện / Ẩn bong bóng")
+        self.assertEqual(tr("周额度 85%"), "Hạn ngạch tuần 85%")
+        self.assertEqual(tr("5小时额度 100%"), "Hạn ngạch 5h 100%")
+        self.assertEqual(tr("下次重置 14:00"), "Reset tiếp theo 14:00")
+        self.assertEqual(tr("重置时间未知"), "Thời gian reset chưa rõ")
+        self.assertEqual(tr("额度未知"), "Hạn ngạch chưa rõ")
+        self.assertEqual(tr("等待刷新"), "Đang chờ làm mới")
+
+    def test_v120_v121_translations_en(self):
+        set_language(LANG_EN)
+        self.assertEqual(tr("额度变化提醒"), "Quota change alert")
+        self.assertEqual(tr("下降达到"), "Decline reaches")
+        self.assertEqual(tr("上涨达到"), "Increase reaches")
+        self.assertEqual(tr("全屏时让位"), "Yield on fullscreen")
+        self.assertEqual(tr("仅视频"), "Video only")
+        self.assertEqual(tr("游戏和视频"), "Games & Video")
+        self.assertEqual(tr("卡片显示模式"), "Card Display Mode")
+        self.assertEqual(tr("自动"), "Auto")
+        self.assertEqual(tr("胶囊"), "Capsule")
+        self.assertEqual(tr("极简"), "Minimal")
+        self.assertEqual(tr("卡片与快捷入口"), "Card & Shortcuts")
+        self.assertEqual(tr("与上一周期比较总量"), "Compare total volume with previous cycle")
+        self.assertEqual(tr("白龙桌宠增强版"), "Codex Desktop Pet Enhanced")
+        self.assertEqual(tr("立即查询额度"), "Check Quota Now")
+        self.assertEqual(tr("随机播放动作"), "Play Random Action")
+        self.assertEqual(tr("显示 / 隐藏气泡"), "Show / Hide Bubble")
+        self.assertEqual(tr("周额度 85%"), "Weekly Quota 85%")
+        self.assertEqual(tr("5小时额度 100%"), "5h Quota 100%")
+        self.assertEqual(tr("下次重置 14:00"), "Next reset 14:00")
+        self.assertEqual(tr("重置时间未知"), "Reset time unknown")
+        self.assertEqual(tr("额度未知"), "Quota unknown")
+        self.assertEqual(tr("等待刷新"), "Waiting for refresh")
+
     def test_fallback_untranslated(self):
         set_language(LANG_VI)
         unknown = "Chuỗi chưa có trong từ điển 12345"
@@ -107,3 +157,4 @@ class I18nTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

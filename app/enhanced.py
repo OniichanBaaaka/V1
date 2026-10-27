@@ -34,6 +34,7 @@ from reset_watch import LocalResetEvidence, locally_reset, ResetTracker, fetch_f
 from token_calendar import TokenUsageIndex
 from refresh_flow import RefreshCoordinator, RefreshRuns
 from hover_hints import TrayHints
+from i18n import tr
 
 STATE_DIR=Path(os.environ.get('LOCALAPPDATA',str(ROOT)))/'BailongEnhanced'
 STATE_DIR.mkdir(parents=True,exist_ok=True)
@@ -338,11 +339,11 @@ class EnhancedPet(Pet):
         self.tray=QSystemTrayIcon(self._tray_base_icon,self)
         self.tray.setToolTip('')
         tray_menu=QMenu()
-        tray_menu.addAction('显示 / 隐藏气泡',self.toggle_bubble)
-        tray_menu.addAction('立即查询额度',self.quota)
-        tray_menu.addAction('随机播放动作',self.single_click)
+        tray_menu.addAction(tr('显示 / 隐藏气泡'),self.toggle_bubble)
+        tray_menu.addAction(tr('立即查询额度'),self.quota)
+        tray_menu.addAction(tr('随机播放动作'),self.single_click)
         tray_menu.addSeparator()
-        tray_menu.addAction('退出',self.close)
+        tray_menu.addAction(tr('退出'),self.close)
         self.tray.setContextMenu(tray_menu)
         self.tray.activated.connect(lambda reason:self.toggle_bubble() if reason==QSystemTrayIcon.ActivationReason.Trigger else None)
         self.tray_hover=TrayHints(self.tray,self)
@@ -629,7 +630,7 @@ class EnhancedPet(Pet):
             amount=f'{value:g}%' if valid else ('待刷新' if window.get('pending') else '未知')
             title=f'{name}额度 {amount}'
             reset=local_time(window.get('resetsAt'))
-            self.tray_hover.set_text(title,'下次重置 '+reset if reset else '重置时间未知')
+            self.tray_hover.set_text(tr(title),(tr('下次重置 ') + reset) if reset else tr('重置时间未知'))
             self.tray_hover.ensure_hook()
 
     def _maintain_tray_history(self):
