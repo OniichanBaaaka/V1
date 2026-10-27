@@ -14,7 +14,8 @@ DEFAULTS=dict(schema=2,scale=1.0,playback_speed=1.0,action_gap=2.0,
     status_actions=True,status_action_interval=12.,status_response_revision=2,update_checks=True,token_chart_range='all',bubble_mode='auto',
     capsule_action='chatgpt',capsule_website='',talk_min=30.0,talk_max=90.0,talk_quiet=True,
     talk_lines=['忙完记得休息一下。','我在这里陪着你。','今天也一起把小事做好吧。'],
-    facing=1,character='builtin',character_preferences={},chat_follow=False)
+    facing=1,character='builtin',character_preferences={},chat_follow=False,language='zh',timezone='system',
+    startup_animation=False)
 
 def atomic_json(path,value):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
@@ -67,6 +68,10 @@ def normalized(raw):
         try:out['capsule_website']=website_url(out['capsule_website'])
         except ValueError:out['capsule_action']='chatgpt'
     if not isinstance(out['character_preferences'],dict):out['character_preferences']={}
+    if out.get('language') not in ('zh', 'en', 'vi'):out['language']='zh'
+    valid_tz = {'system', 'auto', 'UTC+7', 'UTC+8', 'UTC+9', 'UTC+0', 'UTC+1', 'UTC+2', 'UTC+3', 'UTC+5:30', 'UTC+10', 'UTC-4', 'UTC-5', 'UTC-6', 'UTC-7', 'UTC-8', 'UTC-9', 'UTC-10'}
+    tz = out.get('timezone')
+    if tz not in valid_tz and not (isinstance(tz, str) and tz.startswith('UTC')):out['timezone']='system'
     out['schema']=2
     return out
 

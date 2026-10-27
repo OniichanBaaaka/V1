@@ -7,6 +7,7 @@ from typography import ui_font,FONT_CSS
 from reset_watch import epoch
 from ui_theme import SURFACE,INK,MUTED,ACCENT,TRACK,ISLAND,ON_ISLAND,QUOTA_WEEK,QUOTA_LOW
 from chart_reveal import ChartReveal
+from i18n import tr
 
 WIDTH=222
 HEIGHT=44
@@ -31,13 +32,13 @@ def selected_quota(windows,now=None):
 def short_status(icon):
     if getattr(icon,'session_summary',''):return icon.session_summary
     visual=icon.visual()
-    if visual=='attention':return '已完成 · 仍有任务' if icon.is_busy() else '已完成'
-    if visual=='complete':return '已确认' if icon.is_busy() else '已完成'
-    if visual=='busy':return {'thinking':'思考中','responding':'回复中'}.get(icon.state,'执行中')
-    if visual=='waiting':return '待操作'
-    if visual=='paused':return '已中断'
-    if visual=='warning':return '已中断' if icon.state=='interrupted' else '未连接'
-    return '待命'
+    if visual=='attention':return tr('已完成 · 仍有任务', 'Đã xong · Còn việc') if icon.is_busy() else tr('已完成')
+    if visual=='complete':return tr('已确认', 'Đã xác nhận') if icon.is_busy() else tr('已完成')
+    if visual=='busy':return {'thinking':tr('思考中'),'responding':tr('正在回复')}.get(icon.state,tr('执行中'))
+    if visual=='waiting':return tr('待操作')
+    if visual=='paused':return tr('已中断')
+    if visual=='warning':return tr('已中断') if icon.state=='interrupted' else tr('未连接', 'Chưa kết nối')
+    return tr('待命')
 
 class StatusIsland(QWidget):
     expand=Signal()

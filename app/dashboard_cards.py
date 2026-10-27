@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QToolButton,QToolT
 from compact_bubble import font,INK,MUTED,PURPLE,GREEN,AMBER,TRACK,FONT_CSS,Announcement,action_button
 from reset_watch import account_reset_text,epoch,local_time,pending_reset,schedule_text,reset_has_priority
 from token_calendar import compact_tokens
+from i18n import tr
 
 DASH_HEIGHT=102
 
@@ -56,10 +57,10 @@ class CardDeck(QWidget):
         self.page=page;self.snapshot=snapshot;self.reset_snapshot=reset_snapshot;self.error=error;self.reset_busy=busy;self.token_busy=token_busy;self.token_range=token_range;self.pages={}
         layout=QVBoxLayout(self);layout.setContentsMargins(5,2,4,2);layout.setSpacing(0)
         tabs=DeckTabs();self.tabs=tabs;row=QHBoxLayout(tabs);row.setContentsMargins(0,0,0,0);row.setSpacing(3)
-        for key,text in [('tokens','Token'),('reset','重置')]:
+        for key,text in [('tokens',tr('Token')),('reset',tr('重置'))]:
             button=QToolButton();button.setObjectName('card_'+key);button.setText(text);button.setCheckable(True);button.setChecked(page==key);button.setFocusPolicy(Qt.FocusPolicy.NoFocus);button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly);button.setFont(font(12,True));button.setFixedSize(45 if key=='tokens' else 35,20)
-            button.setToolTip('Token用量柱状图与今日小时曲线' if key=='tokens' else ('有重置公告待落实，点击查看' if reset_has_priority(reset_snapshot) else '查看额外重置公告'))
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly);button.setFont(font(12,True));button.setFixedSize(50 if key=='tokens' else 45,20)
+            button.setToolTip(tr('Token用量柱状图与今日小时曲线', 'Biểu đồ Token và mức tiêu thụ theo giờ hôm nay') if key=='tokens' else (tr('有重置公告待落实，点击查看', 'Có thông báo reset, nhấn để xem') if reset_has_priority(reset_snapshot) else tr('查看额外重置公告', 'Xem thông báo reset bổ sung')))
             accent='#75618d'
             button.setStyleSheet('QToolButton{'+FONT_CSS+'font-size:12px;color:'+accent+';border:0;border-radius:5px;padding:1px;background:transparent;}QToolButton:hover:!checked{background:#f1ecf6;}')
             button.clicked.connect(lambda checked=False,k=key:self.selected.emit(k));row.addWidget(button,1);tabs.buttons[key]=button

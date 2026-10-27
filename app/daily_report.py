@@ -17,6 +17,7 @@ from card_motion import card_geometry,paint_card
 from ui_theme import MODEL_COLORS,PANEL,PRIMARY,SELECTED
 from settings_controls import SlidingSegments
 from quota_compare_ui import QuotaCompareView
+from i18n import tr, get_language, LANG_VI, LANG_EN
 COLORS=MODEL_COLORS
 
 # Radix Colors light: mauve for surfaces/text, purple for the quota accent.
@@ -36,12 +37,12 @@ class OverviewStats(QWidget):
         self.columns=2;self.setFixedHeight(158)
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing);r=self.report
-        cells=[('会话数',f"{r.get('sessions',0):,}"),('活跃天数',str(r.get('active_days',0))),
-               ('Token 总量',compact_tokens(r.get('all_total',0))),('最常用模型',r.get('favorite_model','暂无记录')),
-               ('消息数',f"{r.get('messages',0):,}"),('高峰时段',f"{r['peak_hour']:02}:00–{r['peak_hour']+1:02}:00" if r.get('peak_hour') is not None else '暂无用量')]
+        cells=[(tr('会话数'),f"{r.get('sessions',0):,}"),(tr('活跃天数'),str(r.get('active_days',0))),
+               (tr('Token 总量'),compact_tokens(r.get('all_total',0))),(tr('最常用模型'),tr(r.get('favorite_model','暂无记录'))),
+               (tr('消息数'),f"{r.get('messages',0):,}"),(tr('高峰时段'),f"{r['peak_hour']:02}:00–{r['peak_hour']+1:02}:00" if r.get('peak_hour') is not None else tr('暂无用量'))]
         width=(self.width()-4)/2
-        p.setPen(QColor(PRIMARY));p.setFont(font(11));p.drawText(QRectF(1,0,self.width()-2,16),Qt.AlignmentFlag.AlignVCenter,'累计  本机记录')
-        p.drawText(QRectF(1,100,self.width()-2,16),Qt.AlignmentFlag.AlignVCenter,'昨日  '+r.get('day','--'))
+        p.setPen(QColor(PRIMARY));p.setFont(font(11));p.drawText(QRectF(1,0,self.width()-2,16),Qt.AlignmentFlag.AlignVCenter,tr('累计  本机记录'))
+        p.drawText(QRectF(1,100,self.width()-2,16),Qt.AlignmentFlag.AlignVCenter,tr('昨日  ')+r.get('day','--'))
         for i,(label,value) in enumerate(cells):
             rect=QRectF((i%2)*(width+4),18+(i//2)*41+(18 if i>=4 else 0),width,37)
             p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor('#f1ecf6'));p.drawRoundedRect(rect,6,6)
@@ -104,7 +105,7 @@ class ReportPlot(QWidget,RasterChart):
             self.curve=SmoothTrace(points);path=self.curve.path
             fill=QPainterPath(path);fill.lineTo(points[-1].x(),bottom);fill.lineTo(points[0].x(),bottom);fill.closeSubpath();p.fillPath(fill,QColor('#ebe2f2'))
             p.setPen(QPen(QColor(COLORS[0]),2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin));p.drawPath(path)
-            labels=[(0,'00'),(.5,'12'),(1,'24时')]
+            labels=[(0,'00'),(.5,'12'),(1,tr('24时'))]
         else:
             model_order=[m['model'] for m in self.series['models']]
             for i,(b,value) in enumerate(zip(bins,values)):
@@ -113,14 +114,14 @@ class ReportPlot(QWidget,RasterChart):
                     if self.selected and model!=self.selected:continue
                     amount=b['values'].get(model,0);height=chart.height()*amount/max(1,top)
                     p.fillRect(QRectF(chart.left()+i*slot,y-height,max(.8,slot-1.5),height),QColor(COLORS[j%len(COLORS)]));y-=height
-                label=b['start'] if b['start']==b['end'] else b['start']+' 至 '+b['end']
+                label=b['start'] if b['start']==b['end'] else b['start']+tr(' 至 ')+b['end']
                 self.hits.append((QRectF(chart.left()+i*slot,chart.top(),slot,chart.height()),label+f'  {value:,} Tokens'))
             labels=[(0,self.series['start'][5:].replace('-','/')),(1,self.series['end'][5:].replace('-','/'))]
         p=static;p.setFont(font(10,True));p.setPen(MUTED)
         for f,text in labels:
             x=chart.left()+f*chart.width();rect=QRectF(x-(30 if f==1 else 0 if f==0 else 15),bottom+4,32,self._axis_metrics.height()+2)
             p.drawText(rect,Qt.AlignmentFlag.AlignVCenter| (Qt.AlignmentFlag.AlignRight if f==1 else Qt.AlignmentFlag.AlignLeft),text)
-        if not top:p.drawText(chart,Qt.AlignmentFlag.AlignCenter,'暂无 Token 用量')
+        if not top:p.drawText(chart,Qt.AlignmentFlag.AlignCenter,tr('暂无 Token 用量'))
     def mouseMoveEvent(self,event):
         hovered=''
         for rect,text in self.hits:
@@ -150,7 +151,7 @@ class ModelRow(QToolButton):
         text=compact_tokens(self.item['total'])+f"  {self.item['total']/max(1,self.total)*100:.1f}%"
         p.drawText(QRectF(self.width()-115,1,114,19),Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter,text)
         p.setPen(QColor('#62576e'));p.setFont(font(10,True))
-        detail=compact_tokens(self.item['input'])+' in  '+compact_tokens(self.item['output'])+' out' if self.item['known'] else '输入 / 输出分项记录不完整'
+        detail=compact_tokens(self.item['input'])+' in  '+compact_tokens(self.item['output'])+' out' if self.item['known'] else tr('输入 / 输出分项记录不完整')
         p.drawText(QRectF(13,18,self.width()-15,17),Qt.AlignmentFlag.AlignVCenter,detail)
 
 class DailyReport(QWidget):
@@ -165,13 +166,13 @@ class DailyReport(QWidget):
         self.book_index=0;self._book_opened=False
         self._animating=False;self._frame=None;self._pending_rebuild=False;self._syncing=False;self._series_cache={}
         self.refresh_busy=False
-        self.setWindowTitle('白龙数据面板');self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setWindowTitle(tr('白龙数据面板'));self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating);self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setStyleSheet('QLabel{'+FONT_CSS+'color:#393343;background:transparent;}QScrollArea{border:0;background:transparent;}QScrollBar:vertical{background:#f5f0f8;width:7px;margin:0;border-radius:3px;}QScrollBar::handle:vertical{background:#c7b7d7;min-height:18px;border-radius:3px;}QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:transparent;}')
         self.surface=QWidget(self);self.layout=QVBoxLayout(self.surface);self.layout.setContentsMargins(10,8,10,8);self.layout.setSpacing(5)
         from data_page_motion import PageFade
         self.page_fade=PageFade(self.surface)
-        self.refresh_button=action_button('refresh','刷新数据面板',parent=self.surface,hit_size=28)
+        self.refresh_button=action_button('refresh',tr('刷新数据面板'),parent=self.surface,hit_size=28)
         self.refresh_button.setObjectName('report_refresh');self.refresh_button.clicked.connect(self.request_refresh)
         self.refresh_button.hide()
         self.animation=QVariantAnimation(self);self.animation.setDuration(260);self.animation.setEasingCurve(QEasingCurve.Type.Linear)
@@ -200,7 +201,7 @@ class DailyReport(QWidget):
             self._pending_rebuild=True;return
         if self.requested:
             if r and self.report:
-                self.report=r;self.day_label.setText(r['day'][5:].replace('-','/')+' 昨日' if self.page!='cycle' else '')
+                self.report=r;self.day_label.setText(r['day'][5:].replace('-','/')+' '+tr('昨日') if self.page!='cycle' else '')
                 if self.page=='overview':
                     self.stats.report=r;self.stats.update()
                     self.hour_total.setText(compact_tokens(r.get('yesterday_total',0)))
@@ -218,10 +219,10 @@ class DailyReport(QWidget):
         self.set_refresh_busy(True);self.refreshRequested.emit()
     def set_refresh_busy(self,busy):
         self.refresh_busy=bool(busy);self.refresh_button.set_busy(self.refresh_busy)
-        self.refresh_button.setToolTip('正在刷新数据…' if busy else '刷新数据')
+        self.refresh_button.setToolTip(tr('正在刷新数据…') if busy else tr('刷新数据'))
     def finish_refresh(self,success=True):
         self.refresh_busy=False;self.refresh_button.finish(success)
-        self.refresh_button.setToolTip('数据已刷新' if success else '刷新失败，保留上次统计；点击重试')
+        self.refresh_button.setToolTip(tr('数据已刷新') if success else tr('刷新失败，保留上次统计；点击重试'))
     def _series(self):
         if self.period not in self._series_cache:self._series_cache[self.period]=model_series(self.report,self.period)
         series=self._series_cache[self.period]
@@ -267,7 +268,7 @@ class DailyReport(QWidget):
     def _update_models(self):
         series=self._series()
         shown=next((m['total'] for m in series['models'] if m['model']==self.selected_model),series['total'])
-        self.model_total.setText('Token  '+compact_tokens(shown)+'  / 截至 '+self.report['day'][5:].replace('-','/'))
+        self.model_total.setText('Token  '+compact_tokens(shown)+'  / '+tr('截至')+' '+self.report['day'][5:].replace('-','/'))
         self.plot.set_data(self.report,series,self.selected_model)
         for period,button in self.range_buttons.items():button.setChecked(period==self.period)
         if self.period_control:
@@ -295,7 +296,7 @@ class DailyReport(QWidget):
         self._update_filter_label()
     def _update_filter_label(self):
         if not hasattr(self,'filter_label'):return
-        self.filter_label.setText('筛选：'+self.selected_model if self.selected_model else '范围内全部模型')
+        self.filter_label.setText(tr('筛选：')+self.selected_model if self.selected_model else tr('范围内全部模型'))
         self.clear_filter.setVisible(bool(self.selected_model))
     def _cycle_text(self,text,size=12,strong=False):
         label=QLabel(text);label.setTextFormat(Qt.TextFormat.PlainText)
@@ -319,28 +320,37 @@ class DailyReport(QWidget):
         for i,item in enumerate(series['models']):
             row=ModelRow(item,series['total'],i,self.selected_model==item['model'],lambda checked=False,m=item['model']:self.select_model(m))
             self.model_rows.append(row);self.model_layout.addWidget(row);row.show()
-        if not self.model_rows:self.model_layout.addWidget(self.label('该时间范围内暂无模型用量',11))
+        if not self.model_rows:self.model_layout.addWidget(self.label(tr('该时间范围内暂无模型用量'),11))
     def _note(self,r):
         if self.page=='cycle':return ''
-        if self.snapshot.get('unavailable'):return '当前统计暂不可用；图中保留上次成功的本机记录。'
-        if self.snapshot.get('readable_files')==0:return '源日志暂不可读；显示本机历史统计，近期用量可能不完整。'
+        if self.snapshot.get('unavailable'):return tr('当前统计暂不可用；图中保留上次成功的本机记录。')
+        if self.snapshot.get('readable_files')==0:return tr('源日志暂不可读；显示本机历史统计，近期用量可能不完整。')
         if self.page=='overview':
-            note='本机日志  输入含缓存  输出含推理'
-            return note+('  部分日志受限' if self.snapshot.get('partial') else '')+('  部分模型未识别' if r.get('metadata_incomplete') else '')
-        note='仅统计本机可读日志；输入含缓存，输出含推理。'
-        return note+(' 部分日志受限。' if self.snapshot.get('partial') else '')+(' 部分历史记录缺少模型信息。' if r.get('metadata_incomplete') else '')
+            note=tr('本机日志  输入含缓存  输出含推理')
+            return note+('  '+tr('部分日志受限') if self.snapshot.get('partial') else '')+('  '+tr('部分模型未识别') if r.get('metadata_incomplete') else '')
+        note=tr('仅统计本机可读日志；输入含缓存，输出含推理。')
+        return note+(' '+tr('部分日志受限') if self.snapshot.get('partial') else '')+(' '+tr('部分模型未识别') if r.get('metadata_incomplete') else '')
     def _update_data_state(self):
         if not hasattr(self,'data_state'):return
         if self.page=='cycle':self.data_state.setVisible(False);return
         unavailable=self.snapshot.get('unavailable');partial=self.snapshot.get('partial')
-        self.data_state.setText('当前受限  以下为上次成功统计' if unavailable else '部分日志受限  统计可能不完整')
+        self.data_state.setText(tr('当前受限  以下为上次成功统计') if unavailable else tr('部分日志受限  统计可能不完整'))
         self.data_state.setVisible(bool(unavailable or partial) and bool(self.report))
     def _update_analogy(self,r):
         data=book_analogy(r.get('all_total',0),self.book_index)
-        self.analogy.setText('<span style="font-size:11px;font-weight:500;color:#62576e">累计用量相当于约</span><br><span style="font-size:12px;font-weight:500;color:#514360">'+escape(data['quantity']+' 本《'+data['book']['title']+'》')+'</span>')
+        book=data['book']
+        book_title=tr(book['title'])
+        lang=get_language()
+        if lang==LANG_VI:
+            book_label=f"{data['quantity']} cuốn 《{book_title}》"
+        elif lang==LANG_EN:
+            book_label=f"{data['quantity']} copies of 《{book.get('originalTitle', book_title)}》"
+        else:
+            book_label=f"{data['quantity']} 本《{book_title}》"
+        self.analogy.setText('<span style="font-size:11px;font-weight:500;color:#62576e">'+tr('累计用量相当于约')+'</span><br><span style="font-size:12px;font-weight:500;color:#514360">'+escape(book_label)+'</span>')
         self.analogy.setAccessibleName(data['sentence'])
         self.book_estimate.setText(data['estimate'])
-        self.book_estimate.setAccessibleName(data['estimate']+'；Project Gutenberg '+data['book']['source']+'；o200k_base 参考计数，非账单精确值')
+        self.book_estimate.setAccessibleName(data['estimate']+'；Project Gutenberg '+data['book']['source']+tr('；o200k_base 参考计数，非账单精确值'))
     def next_book(self):
         self.book_index=(self.book_index+1)%len(book_catalog()['books'])
         self._update_analogy(self.report)
@@ -348,20 +358,20 @@ class DailyReport(QWidget):
     def ensure_chrome(self,r):
         if not hasattr(self,'header_title'):
             header=QWidget();header.setFixedHeight(28);row=QHBoxLayout(header);row.setContentsMargins(0,0,0,0);row.setSpacing(3)
-            self.header_title=self.label('数据面板',12,True);self.day_label=self.label('',12);self.day_label.setFixedWidth(76)
+            self.header_title=self.label(tr('数据面板'),12,True);self.day_label=self.label('',12);self.day_label.setFixedWidth(76)
             row.addWidget(self.header_title);row.addWidget(self.day_label);row.addStretch();row.addWidget(self.refresh_button);self.refresh_button.show()
-            close=action_button('close','关闭数据面板',hit_size=28);close.clicked.connect(self.dismiss);row.addWidget(close);self.layout.addWidget(header)
+            close=action_button('close',tr('关闭数据面板'),hit_size=28);close.clicked.connect(self.dismiss);row.addWidget(close);self.layout.addWidget(header)
             nav=QWidget();nav.setFixedHeight(27);row=QHBoxLayout(nav);row.setContentsMargins(0,0,0,0);row.setSpacing(2)
             self.page_buttons={}
-            for page,text in [('overview','概览'),('models','模型'),('cycle','额度对比')]:
+            for page,text in [('overview',tr('概览')),('models',tr('模型')),('cycle',tr('额度对比'))]:
                 b=tab(text,lambda checked=False,k=page:self.set_page(k),False);b.setObjectName('report_'+page);row.addWidget(b);self.page_buttons[page]=b
             row.addStretch()
-            control=SlidingSegments([('全部','all'),('月','30d'),('周','7d')],compact=True)
+            control=SlidingSegments([(tr('全部'),'all'),(tr('月'),'30d'),(tr('周'),'7d')],compact=True)
             control.setObjectName('report_periods');control.setFixedWidth(94);self.period_control=control;self.range_buttons=control.buttons
             for period,b in control.buttons.items():
-                b.setObjectName('report_range_'+period);b.setAccessibleName({'all':'全部历史','30d':'近30天','7d':'近7天'}[period])
+                b.setObjectName('report_range_'+period);b.setAccessibleName({'all':tr('全部历史'),'30d':tr('近30天'),'7d':tr('近7天')}[period])
             control.currentIndexChanged.connect(lambda index:self.set_period(control.currentData()));row.addWidget(control);self.layout.addWidget(nav)
-        self.day_label.setText(r.get('day','--')[5:].replace('-','/')+' 昨日' if self.page!='cycle' else '')
+        self.day_label.setText(r.get('day','--')[5:].replace('-','/')+' '+tr('昨日') if self.page!='cycle' else '')
         for page,b in self.page_buttons.items():b.setChecked(page==self.page)
         self.period_control.setVisible(self.page=='models')
         for b in self.range_buttons.values():b.setVisible(self.page=='models')
@@ -381,7 +391,7 @@ class DailyReport(QWidget):
         body=QWidget();body.setStyleSheet('background:transparent;');content=QVBoxLayout(body);content.setContentsMargins(0,0,2,0);content.setSpacing(4)
         self.data_state=self.label('',11,True);self.data_state.setWordWrap(True);self.data_state.setStyleSheet(self.data_state.styleSheet()+'color:#89566c;');content.addWidget(self.data_state);self._update_data_state()
         if not r and self.page!='cycle':
-            content.addWidget(self.label('正在整理本机 Token 记录…' if not self.snapshot.get('unavailable') else '统计暂不可用，请稍后刷新'));self.plot=None
+            content.addWidget(self.label(tr('正在整理本机 Token 记录…') if not self.snapshot.get('unavailable') else tr('统计暂不可用，请稍后刷新')));self.plot=None
             self.body_height=100
         elif self.page=='cycle':
             self.cycle_view=QuotaCompareView();content.addWidget(self.cycle_view)
@@ -390,26 +400,26 @@ class DailyReport(QWidget):
             self.stats=OverviewStats(r);self.stats.set_columns(width-22);content.addWidget(self.stats)
             chart,chart_layout=self.card('report_hourly_card')
             title=QHBoxLayout();title.setContentsMargins(0,0,0,0)
-            title.addWidget(self.label('昨日 Token',11,True));title.addStretch()
+            title.addWidget(self.label(tr('昨日 Token'),11,True));title.addStretch()
             self.hour_total=self.label(compact_tokens(r.get('yesterday_total',0)),14,True)
             title.addWidget(self.hour_total);chart_layout.addLayout(title)
             self.plot=ReportPlot(r);chart_layout.addWidget(self.plot)
-            self.readout=self.secondary(self.label('00–24 时  每小时消耗',9))
+            self.readout=self.secondary(self.label(tr('00–24 时  每小时消耗'),9))
             self.readout.setObjectName('report_hourly_readout');chart_layout.addWidget(self.readout)
-            self.plot.hoverText.connect(lambda text,label=self.readout:label.setText(text or '00–24 时  每小时消耗'))
+            self.plot.hoverText.connect(lambda text,label=self.readout:label.setText(text or tr('00–24 时  每小时消耗')))
             content.addWidget(chart)
             self.body_height=self.stats.height()+94+18+17+20
         else:
             series=self._series()
             shown=next((m['total'] for m in series['models'] if m['model']==self.selected_model),series['total'])
-            self.model_total=self.label('Token  '+compact_tokens(shown)+'  / 截至 '+r['day'][5:].replace('-','/'),11,True);content.addWidget(self.model_total)
+            self.model_total=self.label('Token  '+compact_tokens(shown)+'  / '+tr('截至 ')+r['day'][5:].replace('-','/'),11,True);content.addWidget(self.model_total)
             filter_bar=QWidget();filter_layout=QHBoxLayout(filter_bar);filter_layout.setContentsMargins(0,0,0,0);filter_layout.setSpacing(4)
             self.filter_label=self.label('',11,True);self.filter_label.setWordWrap(True);filter_layout.addWidget(self.filter_label,1)
-            self.clear_filter=tab('清除筛选',self.clear_model_filter);self.clear_filter.setObjectName('report_clear_model_filter');filter_layout.addWidget(self.clear_filter);content.addWidget(filter_bar);self._update_filter_label()
+            self.clear_filter=tab(tr('清除筛选'),self.clear_model_filter);self.clear_filter.setObjectName('report_clear_model_filter');filter_layout.addWidget(self.clear_filter);content.addWidget(filter_bar);self._update_filter_label()
             self.plot=ReportPlot(r,'bars',self.period,self.selected_model,series=series);content.addWidget(self.plot)
-            denominator=self.secondary(self.label('模型占比 = 该模型 / 当前时间范围全部模型',10));denominator.setWordWrap(True);content.addWidget(denominator)
-            self.readout=self.secondary(self.label('点击模型筛选  再点一次还原',9))
-            self.plot.hoverText.connect(lambda text,label=self.readout:label.setText(text or '点击模型筛选  再点一次还原'))
+            denominator=self.secondary(self.label(tr('模型占比 = 该模型 / 当前时间范围全部模型'),10));denominator.setWordWrap(True);content.addWidget(denominator)
+            self.readout=self.secondary(self.label(tr('点击模型筛选  再点一次还原'),9))
+            self.plot.hoverText.connect(lambda text,label=self.readout:label.setText(text or tr('点击模型筛选  再点一次还原')))
             content.addWidget(self.readout)
             model_group=QWidget();self.model_layout=QVBoxLayout(model_group);self.model_layout.setContentsMargins(0,0,0,0);self.model_layout.setSpacing(4)
             self._add_model_rows(series);content.addWidget(model_group)
@@ -424,7 +434,7 @@ class DailyReport(QWidget):
             analogy=self.label('',9);analogy.setTextFormat(Qt.TextFormat.RichText);analogy.setWordWrap(True)
             analogy.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
             self.analogy=analogy;line.addWidget(analogy,1)
-            change=action_button('book','换一本书',hit_size=28);change.setObjectName('report_next_book');change.clicked.connect(self.next_book);line.addWidget(change)
+            change=action_button('book',tr('换一本书'),hit_size=28);change.setObjectName('report_next_book');change.clicked.connect(self.next_book);line.addWidget(change)
             comparison_layout.addLayout(line)
             self.book_estimate=self.secondary(self.label('',8));self.book_estimate.setWordWrap(True);comparison_layout.addWidget(self.book_estimate)
             self._update_analogy(r)

@@ -1,7 +1,8 @@
 """Two stable conversation slots; unread completion plus active work first."""
 from session_read_state import session_id
+from i18n import tr
 import re
-LABELS={'thinking':'思考中','working':'执行中','responding':'回复中','waiting':'待操作','complete':'已完成','interrupted':'已中断'}
+LABELS={'thinking':tr('思考中'),'working':tr('执行中'),'responding':tr('正在回复'),'waiting':tr('待操作'),'complete':tr('已完成'),'interrupted':tr('已中断')}
 ACTIVE={'thinking','working','responding','waiting'}
 
 def title_keywords(title):

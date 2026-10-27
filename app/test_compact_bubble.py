@@ -122,4 +122,22 @@ class BubbleTests(unittest.TestCase):
                 self.assertLessEqual(point.x()+button.width(),self.bubble.width());self.assertLessEqual(point.y()+button.height(),self.bubble.height())
             self.assertEqual(self.bubble.height(),188)
 
+    def test_editor_side_geometry_positions_beside_pet_without_overlap(self):
+        from compact_bubble import editor_side_geometry
+        from PySide6.QtCore import QRect, QSize
+        area=QRect(0,0,1920,1040);panel_size=QSize(560,520)
+        # Pet on right half of screen -> panel on left
+        pet_right=QRect(1500,700,200,200)
+        x,y=editor_side_geometry(pet_right,panel_size,area)
+        self.assertLessEqual(x+panel_size.width(),pet_right.left())
+        self.assertGreaterEqual(x,area.left())
+        self.assertLessEqual(y+panel_size.height(),area.bottom())
+
+        # Pet on left half of screen -> panel on right
+        pet_left=QRect(100,700,200,200)
+        x2,y2=editor_side_geometry(pet_left,panel_size,area)
+        self.assertGreaterEqual(x2,pet_left.right())
+        self.assertLessEqual(x2+panel_size.width(),area.right())
+        self.assertLessEqual(y2+panel_size.height(),area.bottom())
+
 if __name__=='__main__':unittest.main()

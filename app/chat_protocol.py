@@ -2,6 +2,7 @@
 import ipaddress
 import re
 from urllib.parse import quote, unquote, urlsplit
+from i18n import tr
 
 
 class ProviderValidationError(ValueError):
@@ -76,7 +77,7 @@ def service_error(status, document=None, key=''):
     else:
         message, code = '', ''
     clue = (str(code) + ' ' + str(message)).lower()
-    prefix = f'模型服务 HTTP {status}：' if status and status >= 300 else '模型服务：'
+    prefix = f'{tr("模型服务")} HTTP {status}：' if status and status >= 300 else f'{tr("模型服务")}：'
     if status and 300 <= status < 400:
         summary = '地址发生重定向，请使用服务提供的最终 API 地址'
     elif any(s in clue for s in ('insufficient_quota', 'insufficient balance', 'credit balance', '余额不足')):
@@ -98,4 +99,4 @@ def service_error(status, document=None, key=''):
     else:
         summary = '请求未成功，请检查服务配置'
     detail = safe_detail(message, key)
-    return prefix + summary + ('；服务说明：' + detail if detail else '')
+    return prefix + tr(summary) + ((tr('；服务说明：') + detail) if detail else '')

@@ -10,6 +10,10 @@ import queue
 import time
 from pathlib import Path
 
+_APP_DIR = Path(__file__).resolve().parent
+if str(_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(_APP_DIR))
+
 # Companion watcher has no GUI, Qt initialization or animation resources.
 if __name__=='__main__' and '--cleanup-storage-migration' in sys.argv:
     from storage_locations import cleanup_main
@@ -243,12 +247,18 @@ class ResetThread(QThread):
                 self.busy.emit(False)
             self.wake.wait(60)
 
-from compact_bubble import CompactBubble as HeadBubble
+from compact_bubble import CompactBubble as HeadBubble, editor_side_geometry
 
 class EnhancedPet(Pet):
     def __init__(self,monitor=True):
         try:self.settings=json.loads(CONFIG.read_text(encoding='utf-8'))
         except (OSError,ValueError):self.settings={}
+        from desktop_core import normalized
+        self.settings=normalized(self.settings)
+        from i18n import set_language
+        set_language(self.settings.get('language','zh'))
+        from timezone_utils import set_active_timezone
+        set_active_timezone(self.settings.get('timezone','system'))
         self.enhanced_ready=False
         super().__init__()
         self.setWindowTitle('白龙桌宠增强版')
@@ -368,12 +378,15 @@ class EnhancedPet(Pet):
         if not self.enhanced_ready:return super().position_bubble()
         screen=QApplication.screenAt(self.frameGeometry().center()) or QApplication.primaryScreen()
         area=screen.availableGeometry()
-        x=self.x()+(self.width()-self.bubble.width())//2
-        y=self.y()-self.bubble.height()-8
-        if self.y()-self.bubble.placement_height()-8<area.top():y=self.y()+self.height()+8
-        x=max(area.left(),min(x,area.right()-self.bubble.width()+1))
-        reserve=self.bubble.report.reserved_height()+6 if self.bubble.report and self.bubble.report.requested else 0
-        y=max(area.top()+reserve,min(y,area.bottom()-self.bubble.height()+1))
+        if getattr(self.bubble,'panel_page','status')!='status':
+            x,y=editor_side_geometry(self.frameGeometry(),self.bubble.size(),area)
+        else:
+            x=self.x()+(self.width()-self.bubble.width())//2
+            y=self.y()-self.bubble.height()-8
+            if self.y()-self.bubble.placement_height()-8<area.top():y=self.y()+self.height()+8
+            x=max(area.left(),min(x,area.right()-self.bubble.width()+1))
+            reserve=self.bubble.report.reserved_height()+6 if self.bubble.report and self.bubble.report.requested else 0
+            y=max(area.top()+reserve,min(y,area.bottom()-self.bubble.height()+1))
         self.bubble.move(x,y)
         if self.bubble.enabled and self.isVisible() and self.windowFlags()&Qt.WindowType.WindowStaysOnTopHint and self.can_raise_bubble():
             self.bubble.raise_()
@@ -900,6 +913,10 @@ def main():
     if not any(arg in sys.argv for arg in ('--preview','--smoke-test')):
         from codex_startup import ensure_watcher
         QTimer.singleShot(1600,ensure_watcher)
+        from_animation = '--from-startup-animation' in sys.argv or os.environ.get('CODEX_LAUNCHED_FROM_ANIMATION') == '1'
+        if not from_animation and pet.settings.get('startup_animation', False):
+            from startup_animation_link import launch_startup_animation_smoothly
+            QTimer.singleShot(2200, launch_startup_animation_smoothly)
     if '--settings' in sys.argv:pet.open_settings()
     if '--smoke-test' in sys.argv:
         if '--smoke-report' in sys.argv:pet.open_report()

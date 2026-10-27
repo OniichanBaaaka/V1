@@ -3,8 +3,16 @@ import json,os,subprocess,sys,tempfile,unittest
 from pathlib import Path
 from installer import shortcut_script,entry_script,ps_string
 
+def can_encode_mbcs(text):
+    try:
+        text.encode('mbcs')
+        return True
+    except (UnicodeEncodeError, LookupError):
+        return False
+
 @unittest.skipUnless(sys.platform=='win32','Windows shell shortcuts')
 class EntryIconTests(unittest.TestCase):
+ @unittest.skipUnless(can_encode_mbcs('中文'),'System ANSI code page does not support Chinese characters')
  def test_replaces_old_arguments_and_sets_icon_in_chinese_path(self):
   with tempfile.TemporaryDirectory(prefix='bailong-entry-') as folder:
    root=Path(folder)/"中文 空格's";root.mkdir();link=root/'nested/白龙.lnk';link.parent.mkdir()
@@ -13,6 +21,7 @@ class EntryIconTests(unittest.TestCase):
    script=seed+shortcut_script(exe,[ps_string(link)])+"\n$l=$s.CreateShortcut("+ps_string(link)+");@{target=$l.TargetPath;args=$l.Arguments;icon=$l.IconLocation;cwd=$l.WorkingDirectory}|ConvertTo-Json -Compress"
    result=subprocess.run(['powershell.exe','-NoProfile','-Command',script],capture_output=True,check=True)
    data=json.loads(result.stdout);self.assertEqual(data['args'],'');self.assertEqual(data['icon'].casefold(),(str(exe)+',0').casefold());self.assertEqual(data['cwd'].casefold(),str(exe.parent).casefold())
+ @unittest.skipUnless(can_encode_mbcs('白龙'),'System ANSI code page does not support Chinese characters')
  def test_upgrade_keeps_one_managed_desktop_alias_and_preserves_unrelated_links(self):
   with tempfile.TemporaryDirectory(prefix='bailong-alias-') as folder:
    base=Path(folder)/'Programs'/'BailongEnhanced';old_exe=base/'versions'/'0.8.7-test'/'BailongEnhanced.exe';new_exe=base/'versions'/'0.8.8-test'/'BailongEnhanced.exe';old_exe.parent.mkdir(parents=True);new_exe.parent.mkdir(parents=True);old_exe.write_bytes(b'old');new_exe.write_bytes(b'new')

@@ -1,0 +1,54 @@
+{
+  "version": "1.1.0",
+  "checked": 1793036709.9447596,
+  "desktop_open": true,
+  "codex_home": "C:\\Users\\dvu56\\.codex",
+  "home_exists": true,
+  "sessions_exists": true,
+  "read_tracking_available": true,
+  "cli_found": true,
+  "quota_read": true,
+  "capabilities": {
+    "read": {
+      "state": "available",
+      "code": "ok",
+      "success_at": 1793036709.9447596
+    },
+    "tasks": {
+      "state": "available",
+      "code": "logs_idle",
+      "success_at": 1793036709.9917588
+    },
+    "completion": {
+      "state": "available",
+      "code": "logs_idle",
+      "success_at": 1793036709.9917588
+    },
+    "quota": {
+      "state": "available",
+      "code": "ok",
+      "success_at": 1793036711.0098093
+    }
+  },
+  "source": "windows",
+  "wsl_distro": "",
+  "wsl_running": false,
+  "cli": "C:\\Users\\dvu56\\AppData\\Local\\OpenAI\\Codex\\bin\\2993767bd1dfb009\\codex.exe",
+  "session_log_found": true,
+  "quota_windows": [
+    {
+      "name": "5小时",
+      "remaining": 0,
+      "resetsAt": 1793039267,
+      "plan": "plus"
+    },
+    {
+      "name": "一周",
+      "remaining": 79.0,
+      "resetsAt": 1793599825,
+      "plan": "plus"
+    }
+  ],
+  "chat_configured": false,
+  "summary": "Codex 连接检查\n桌面应用：已运行\nCLI：已找到\n本机状态 / Token：已找到会话日志\n账户额度：查询成功\n自动已读：支持当前 Codex 本地标记\n独立闲聊：需在聊天页单独配置模型服务\n数据目录：C:\\Users\\dvu56\\.codex"
+}

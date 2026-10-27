@@ -3,6 +3,7 @@ from PySide6.QtCore import Qt,QTimer
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QScrollArea
 from ui_theme import DANGER_SURFACE
 from card_motion import AnimatedDisclosure
+from i18n import tr
 
 
 class InlineConfirmation(AnimatedDisclosure):
@@ -12,7 +13,7 @@ class InlineConfirmation(AnimatedDisclosure):
         layout=QVBoxLayout(body);layout.setContentsMargins(1,0,1,0);layout.setSpacing(5)
         self.message=QLabel();self.message.setTextFormat(Qt.TextFormat.PlainText);self.message.setWordWrap(True);layout.addWidget(self.message)
         row=QHBoxLayout();row.addStretch()
-        self.cancel_button=QPushButton('取消');self.cancel_button.clicked.connect(self.cancel);row.addWidget(self.cancel_button)
+        self.cancel_button=QPushButton(tr('取消'));self.cancel_button.clicked.connect(self.cancel);row.addWidget(self.cancel_button)
         self.confirm_button=QPushButton();self.confirm_button.setObjectName('confirm_destructive')
         self.confirm_button.clicked.connect(self.confirm);row.addWidget(self.confirm_button);layout.addLayout(row)
         self.confirm_button.setProperty('role','danger');self.cancel_button.setAutoDefault(False);self.confirm_button.setAutoDefault(False)
@@ -22,7 +23,7 @@ class InlineConfirmation(AnimatedDisclosure):
         if expanded and self.callback is not None and self.isVisible():self.cancel_button.setFocus()
 
     def request(self,text,callback,label='确认删除'):
-        self.callback=callback;self.message.setText(text);self.confirm_button.setText(label)
+        self.callback=callback;self.message.setText(tr(text));self.confirm_button.setText(tr(label))
         self.confirm_button.setEnabled(True);self.cancel_button.setEnabled(True)
         if self.expanded:self.refresh_content()
         self.set_expanded(True)

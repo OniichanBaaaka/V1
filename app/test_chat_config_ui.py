@@ -108,6 +108,23 @@ class ChatConfigUiTests(unittest.TestCase):
         chat=self.chat();chat.input.setPlainText('draft');chat.provider();dialog=chat.provider_dialog
         dialog.fields['base_url'].setText('http://localhost/v1');dialog.fields['model'].setText('test');dialog.save()
         self.assertEqual(chat.pages.currentWidget(),chat.chat_body);self.assertEqual(chat.input.toPlainText(),'draft');self.assertIn('尚未验证连通',chat.status.text())
+    def test_chat_input_placeholder_hides_during_ime_composition(self):
+        from PySide6.QtGui import QInputMethodEvent
+        chat=self.chat()
+        chat.input.setPlaceholderText('Enter gửi, Shift+Enter xuống dòng')
+        self.assertEqual(chat.input.placeholderText(),'Enter gửi, Shift+Enter xuống dòng')
+        self.assertEqual(super(chat.input.__class__,chat.input).placeholderText(),'Enter gửi, Shift+Enter xuống dòng')
+        # Simulate typing 'k' via IME preedit
+        chat.input.inputMethodEvent(QInputMethodEvent('k',[]))
+        self.assertEqual(super(chat.input.__class__,chat.input).placeholderText(),'')
+        # Simulate cancel
+        chat.input.inputMethodEvent(QInputMethodEvent('',[]))
+        self.assertEqual(super(chat.input.__class__,chat.input).placeholderText(),'Enter gửi, Shift+Enter xuống dòng')
+        # Simulate commit text
+        chat.input.setPlainText('tin nhắn')
+        self.assertEqual(super(chat.input.__class__,chat.input).placeholderText(),'')
+        chat.input.clear()
+        self.assertEqual(super(chat.input.__class__,chat.input).placeholderText(),'Enter gửi, Shift+Enter xuống dòng')
 
 
 if __name__=='__main__':unittest.main()

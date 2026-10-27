@@ -1,5 +1,5 @@
-"""Capsule shortcuts: local actions or a browser URL, never shell commands."""
 from urllib.parse import urlsplit
+from i18n import tr
 
 ACTIONS=(('chatgpt','GPT 网页','web'),('codex','打开 Codex','code'),
          ('chat','白龙闲聊','chat'),('report','数据面板','report'),

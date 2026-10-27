@@ -8,6 +8,7 @@ from compact_bubble import font,INK,MUTED,FONT_CSS
 from token_calendar import usage_series,compact_tokens,TOKEN_RANGES
 from chart_reveal import ChartReveal,RasterChart
 from chart_curve import SmoothTrace
+from i18n import tr
 
 class TokenPlot(QWidget,RasterChart):
     def __init__(self,snapshot,period,parent=None,now=None):
@@ -38,7 +39,7 @@ class TokenPlot(QWidget,RasterChart):
     def paintEvent(self,event):self.paint_layers()
     def render_layers(self,p,dynamic):
         s=self.series;w=self.width();h=self.height();p.setFont(font(11,True));p.setPen(INK)
-        title=s['title']+' · '+compact_tokens(s['total']) if s['available'] else ('暂不可用' if self.snapshot.get('unavailable') else '统计中…')
+        title=tr(s['title'])+' · '+compact_tokens(s['total']) if s['available'] else (tr('暂不可用') if self.snapshot.get('unavailable') else tr('统计中…'))
         p.drawText(QRectF(0,0,w,max(16,QFontMetrics(p.font()).height())),Qt.AlignmentFlag.AlignCenter,QFontMetrics(p.font()).elidedText(title,Qt.TextElideMode.ElideRight,w))
         plot=self.chart_rect();bottom=plot.bottom();bins=s['bins'];top=max((b['value'] for b in bins if not b['future']),default=0)
         p.setPen(QPen(QColor('#d8cde3'),.8));p.drawLine(QPointF(plot.left(),bottom),QPointF(plot.right(),bottom))
@@ -56,10 +57,11 @@ class TokenPlot(QWidget,RasterChart):
                 self.hits.append((QRectF(x,plot.top(),slot,plot.height()+1),b))
             left=s['start'][5:].replace('-','/');right=s['end'][5:].replace('-','/')
             if s['start'][:4]!=s['end'][:4]:
-                left=s['start'][2:4]+'年'+str(int(s['start'][5:7]));right=s['end'][2:4]+'年'+str(int(s['end'][5:7]))
+                left=s['start'][2:4]+'/'+str(int(s['start'][5:7]));right=s['end'][2:4]+'/'+str(int(s['end'][5:7]))
         else:
             slot=plot.width()/24;path=QPainterPath();last=None
-            current=datetime.fromtimestamp(self.now).hour
+            from timezone_utils import get_active_timezone
+            current=datetime.fromtimestamp(self.now, get_active_timezone()).hour
             future_left=plot.left()+(current+1)*slot
             static.fillRect(QRectF(future_left,plot.top(),max(0,plot.right()-future_left),plot.height()),QColor('#f0ebf5'))
             for i,b in enumerate(bins):
@@ -71,22 +73,22 @@ class TokenPlot(QWidget,RasterChart):
                 self.curve=SmoothTrace(self.points);path=self.curve.path
                 fill=QPainterPath(path);fill.lineTo(last.x(),bottom);fill.lineTo(self.points[0].x(),bottom);fill.closeSubpath()
                 p.fillPath(fill,QColor('#e3d7ef'));p.setPen(QPen(QColor('#8d76ab'),1.8,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin));p.drawPath(path)
-            left,right='00时','24时'
+            left,right=tr('00时'),tr('24时')
         p=static;p.setFont(font(11));p.setPen(MUTED)
         label_height=QFontMetrics(p.font()).height()+2;label_top=h-label_height
         p.drawText(QRectF(0,label_top,w/2,label_height),Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter,left)
         p.drawText(QRectF(w/2,label_top,w/2,label_height),Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignVCenter,right)
         if s['mode']=='line':p.drawText(QRectF(w/2-14,label_top,28,label_height),Qt.AlignmentFlag.AlignCenter,'12')
         if s['available'] and not top:
-            p.setFont(font(10,True));p.setPen(MUTED);p.drawText(plot,Qt.AlignmentFlag.AlignCenter,'暂无用量')
+            p.setFont(font(10,True));p.setPen(MUTED);p.drawText(plot,Qt.AlignmentFlag.AlignCenter,tr('暂无用量'))
 
     def detail(self,b):
-        if b['future']:value='尚未到来'
-        elif not self.series['available']:value='统计暂不可用' if self.snapshot.get('unavailable') else '正在统计…'
+        if b['future']:value=tr('尚未到来')
+        elif not self.series['available']:value=tr('统计暂不可用') if self.snapshot.get('unavailable') else tr('正在统计…')
         else:value=f"{b['value']:,} Tokens"
         text=b['label']+' · '+value
-        if b['current']:text+='\n当前小时尚未结束' if self.series['mode']=='line' else '\n含今天，今日用量仍在更新'
-        return text+'\n本机 Codex 日志 · 输入（含缓存）+ 输出（含推理）'
+        if b['current']:text+=tr('\n当前小时尚未结束') if self.series['mode']=='line' else tr('\n含今天，今日用量仍在更新')
+        return text+tr('\n本机 Codex 日志 · 输入（含缓存）+ 输出（含推理）')
     def begin_reveal(self):self.ensure_layers();self.reveal.prepare()
     def start_reveal(self):self.reveal.start()
     def hideEvent(self,event):self.reveal.stop();super().hideEvent(event)
@@ -104,12 +106,12 @@ class TokenChartCard(QWidget):
         self.period=period if period in TOKEN_RANGES else 'all';self.range_buttons={}
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
         tabs=QWidget();tabs.setFixedHeight(18);row=QHBoxLayout(tabs);row.setContentsMargins(0,0,0,0);row.setSpacing(1)
-        for key,text,tip in [('all','全部','全部本机记录；较长时间自动合并日期分组'),('30d','30天','最近30天，每天一根柱'),('7d','7天','最近7天，每天一根柱')]:
+        for key,text,tip in [('all',tr('全部'),tr('全部本机记录；较长时间自动合并日期分组', 'Toàn bộ lịch sử Token trên máy')),('30d',tr('30天'),tr('最近30天，每天一根柱', '30 ngày gần nhất')),('7d',tr('7天'),tr('最近7天，每天一根柱', '7 ngày gần nhất'))]:
             button=QToolButton();button.setObjectName('token_range_'+key);button.setText(text);button.setToolTip(tip)
             button.setAccessibleName(tip);button.setCheckable(True);button.setChecked(self.period==key);button.setMinimumWidth(0)
             button.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Fixed)
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus);button.setCursor(Qt.CursorShape.PointingHandCursor);button.setFixedHeight(18)
-            button.setStyleSheet('QToolButton{'+FONT_CSS+'font-size:11px;font-weight:500;color:#76638c;border:0;padding:0;background:transparent;border-radius:4px;}QToolButton:checked{background:#e8def0;color:#514360;}QToolButton:hover{background:#eee7f5;}')
+            button.setStyleSheet('QToolButton{'+FONT_CSS+'font-size:10px;font-weight:500;color:#76638c;border:0;padding:0;background:transparent;border-radius:4px;}QToolButton:checked{background:#e8def0;color:#514360;}QToolButton:hover{background:#eee7f5;}')
             button.clicked.connect(lambda checked=False,k=key:self.rangeChanged.emit(k));row.addWidget(button,1);self.range_buttons[key]=button
         layout.addWidget(tabs);self.plot=TokenPlot(snapshot,self.period,self,now);layout.addWidget(self.plot,1)
         self.setAccessibleName(self.plot.accessibleName());self.setAccessibleDescription(self.plot.accessibleDescription())

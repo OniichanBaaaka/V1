@@ -14,6 +14,8 @@ from enhanced_core import clean_text
 API_URL='https://codex-resets.com/api/resets?locale=zh-CN'
 SOURCE_URL='https://codex-resets.com/zh-CN'
 BEIJING=timezone(timedelta(hours=8))
+from timezone_utils import get_active_timezone, get_timezone_display, set_active_timezone
+from i18n import tr
 
 def epoch(value):
     try:
@@ -24,17 +26,18 @@ def epoch(value):
         return dt.timestamp()
     except (ValueError,TypeError,OverflowError):return None
 
-def local_time(value):
+def local_time(value, tz=None):
     stamp=epoch(value)
     if stamp is None:return ''
-    try:return datetime.fromtimestamp(stamp,BEIJING).strftime('%m/%d %H:%M')
+    target_tz = tz if tz is not None else get_active_timezone()
+    try:return datetime.fromtimestamp(stamp,target_tz).strftime('%m/%d %H:%M')
     except (ValueError,OSError,OverflowError):return ''
 
-def account_reset_text(value,now=None):
+def account_reset_text(value,now=None,tz=None):
     stamp=epoch(value)
-    if stamp is None:return '下次重置：未提供'
+    if stamp is None:return tr('下次重置：未提供')
     now=time.time() if now is None else now
-    return ('重置时间已到 · 待刷新' if stamp<=now else '下次 '+local_time(stamp))
+    return (tr('重置时间已到 · 待刷新') if stamp<=now else tr('下次')+' '+local_time(stamp,tz))
 
 def normalized_item(item,scheduled=False):
     if not isinstance(item,dict):return None
@@ -127,11 +130,12 @@ def schedule_text(snapshot,now=None):
     if not snapshot:return '下轮额外重置：正在查询…'
     if not item:return '下轮额外重置：暂未公布'
     title='备用重置' if item.get('reset_type')=='banked' else '额外重置'
-    if locally_reset(snapshot):return title+'：本机额度已重置 · 公告仍待确认'
+    if locally_reset(snapshot):return title+'：'+tr('本机额度已重置 · 公告仍待确认')
     stamp=epoch(item.get('scheduled'))
-    if stamp is None:return f'{title}已安排 · 时间待公布'
-    if stamp<=now:return f'{title}预计 {local_time(stamp)} · 已过，待确认'
-    return f'{title}预计最晚 {local_time(stamp)}（北京时间）'
+    if stamp is None:return f'{title}'+tr('已安排 · 时间待公布')
+    tz_suffix=get_timezone_display()
+    if stamp<=now:return f"{title}{tr('预计')} {local_time(stamp)} · {tr('已过，待确认')}"
+    return f"{title}{tr('预计最晚')} {local_time(stamp)}{tz_suffix}"
 
 class ResetFetchError(RuntimeError):
     def __init__(self,code,message):super().__init__(message);self.code=code

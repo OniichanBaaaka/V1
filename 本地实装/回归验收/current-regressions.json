@@ -1,0 +1,892 @@
+{
+  "scope": "full",
+  "expectedModules": [
+    "test_animation_load",
+    "test_animation_quality",
+    "test_animation_updates",
+    "test_app_updates",
+    "test_audit_fixes",
+    "test_book_reference",
+    "test_bubble_resize",
+    "test_card_motion",
+    "test_chat_config",
+    "test_chat_config_ui",
+    "test_chat_transport",
+    "test_compact_bubble",
+    "test_companion_options",
+    "test_connection_and_sessions",
+    "test_continuous_desktop",
+    "test_continuous_work",
+    "test_conversation_navigation",
+    "test_conversation_rows",
+    "test_daily_report",
+    "test_decoder_runtime",
+    "test_deployment_transaction",
+    "test_desktop",
+    "test_directory_deploy",
+    "test_enhanced_core",
+    "test_enhanced_ui",
+    "test_entry_icon",
+    "test_header_refresh",
+    "test_i18n",
+    "test_independent_cards",
+    "test_interaction_batch",
+    "test_island",
+    "test_linked_cards",
+    "test_liquid_status",
+    "test_live_compaction",
+    "test_local_workflow",
+    "test_loop_cache",
+    "test_material_controller",
+    "test_material_store",
+    "test_native_interactions",
+    "test_optional_materials",
+    "test_package_optimization",
+    "test_panel_transition",
+    "test_performance_paths",
+    "test_pet",
+    "test_program_updates",
+    "test_quick_deployment",
+    "test_quota",
+    "test_quota_compare_ui",
+    "test_quota_history",
+    "test_quota_summary",
+    "test_quota_summary_data",
+    "test_read_completion",
+    "test_refresh_flow",
+    "test_refresh_indicator",
+    "test_release_retention",
+    "test_release_version",
+    "test_report_chart_response",
+    "test_report_transition",
+    "test_reset_card",
+    "test_reset_presentation",
+    "test_reset_recovery",
+    "test_reset_watch",
+    "test_ring_legibility",
+    "test_ring_metrics",
+    "test_ring_widgets",
+    "test_second_batch",
+    "test_settings_controls",
+    "test_shortcuts_startup",
+    "test_shrink_landing",
+    "test_soft_curves_navigation",
+    "test_spring_motion",
+    "test_status_handoff",
+    "test_status_indicator",
+    "test_status_morph",
+    "test_status_reactions",
+    "test_storage_locations",
+    "test_subagent_notifications",
+    "test_surface_handoff",
+    "test_sustained_player",
+    "test_sustained_reactions",
+    "test_third_batch",
+    "test_timezone_utils",
+    "test_token_calendar",
+    "test_token_charts",
+    "test_typography",
+    "test_update_integration",
+    "test_video_fullscreen",
+    "test_waiting_status",
+    "test_wandering",
+    "test_week_cycle",
+    "test_work_actions",
+    "test_wsl_codex"
+  ],
+  "phase": "current",
+  "sourceHashes": {
+    "app/activity_targets.py": "875cc9ca82f7d807b483cbfeb3e0299a93ef02983a7c33645537684ba24ae9ad",
+    "app/animation_updates.py": "614431f2f14492ac66347b5ccd022c586d09c07bc51279799477b1a2f2f0f412",
+    "app/app_updates.py": "17d0b2b02a4ffdc9b7ccf42d5a98c32281eb8bcf1cf43a011a78788707f675ea",
+    "app/autostart.py": "d197de9f01c57a2fec7a9fa82fd41777c26642d69b3e3fa52318f5470eb7f9cc",
+    "app/book_reference.py": "b4376b127c1c808d0d2f63757bf395a849f10ee57eb7153a85bcd8431985c474",
+    "app/card_motion.py": "708ffa6fc58f07adf992c9b50cfb2bd3a9dc10d79e701b4f600326d7ac875764",
+    "app/card_surface_probe.py": "c3409bb739b7354d52c8174941d5e8e32dafa0ba767804374f5bfc212e1084a0",
+    "app/chart_curve.py": "ebd32708f08b66b992c7dec5d88d9dc12802c72c41cdc83e2ffc16804782130f",
+    "app/chart_reveal.py": "0411ed32ef3b0e0004358ff49db3daaf67852b2a6d7f76e44debf55da85b1dc1",
+    "app/chat_config.py": "d5fa7f96267eaa263da6971ba289b3746befe955db1bd7e541e206ebb82c1163",
+    "app/chat_probe.py": "868fbc7349705da33c5751dde717023e0a5c8514750fb5d4b312a51464f9d4a7",
+    "app/chat_protocol.py": "7230ab9bfdb0dd1bf896daf458dde590944f571b442c539666908f87b9f21194",
+    "app/chat_transport.py": "37ff2918f890b4a4636f64c6f7fc9c0ddbd454a0631007a2c797b0c27433db4b",
+    "app/chat_window.py": "bb6560dcaf843a8cb4ed6626ab39a1f82d17de6f948043ecb31dd66974f9c77f",
+    "app/choice_controls.py": "9f2d11f13f02a01f81a25e771ec32e4dba7f9e4306497cd0f1a9d1777bfea8b6",
+    "app/codex_connection.py": "57ef733f044299662d3a63fbcd4890f598667b165fb4c7f5dbd45c454963d30c",
+    "app/codex_live_status.py": "3fbf44a9fc8a801d28b844e8e08d62ff8e2005f2ef899d7599ee8f80e3277396",
+    "app/codex_navigation.py": "4efe3a6053f11db1c1ca515a3f9b46b0cd805b9df298eb694d5c454520364911",
+    "app/codex_startup.py": "2225bb755fbed2fe106da463fb91f59bea4d2bd63c2c4111a7626cd46f1b62d6",
+    "app/compact_bubble.py": "411f26da221a00b64cd3af43a9f32b4073470a3c82a915e15635e2000be0f8b2",
+    "app/completion_ledger.py": "5c2af5f1c6507da7aaba5fbda7800c379596d5ea685adcbdcebe29d4d667aa36",
+    "app/connection_health.py": "b1accdaaad4784d4dd2527858ee8ee21c6de8b1a261f1c6a3525f4a276269691",
+    "app/connection_widgets.py": "16b3cfe1d9ea4eff870a6a7adf3395c9e2f2b668abd02b5e838f4dd02a014308",
+    "app/continuous_work.py": "0f29503fe82ab0d6d9772db2d35a37bdf9f7348d12848b5d1b3ea33568a3c245",
+    "app/conversation_roster.py": "6ccce131edf6f21cf85d04912412a9e7e5b5b60c3acf0098bb1926be68d14d1d",
+    "app/daily_report.py": "a66ef17b24096382c87906c0e91093d2fa2356c7334b5b4e89d8b8a5bed2434d",
+    "app/dashboard_cards.py": "f49722dfa2982aa61bb6c5bc971b85982122766291995fe4f65afe8862220fa6",
+    "app/data_page_motion.py": "8dcfea415fc8e89da5b5b4c6253f6446692d4c2317099cdf338a405d2ec86d52",
+    "app/decode_runtime.py": "a1afc7be84150e921efe175b8b94d33b3e07ea13e0d6e96dc090fad53cba0a03",
+    "app/deployment_state.py": "d875f252f18a9f6beb8cec7ceead4a66b874d07fc4fde0616664c66268727382",
+    "app/desktop.py": "d159e3c56c6f946dd62ac75828b165acbcb8529232d8d7f1ab4a2b236d06aed8",
+    "app/desktop_core.py": "247040b39dfe4e64251eb19c18cf89d06ac640af3e55d9d716fdb9f0d82642a7",
+    "app/desktop_services.py": "ae86221fdf73914f304bf9e790232c20031d2e963556e60e627d60c3918bde20",
+    "app/desktop_settings.py": "c7be6cac2a298e3a80f66bb8db3a6cd0afe4344df2a89ee329875fb6321b499c",
+    "app/detail_sections.py": "0a530ae3aab2b0bda8c53182cece2573ceafd469869b39df4f5f45a105991059",
+    "app/directory_deploy.py": "664de70cf98ca41573c0d92d63b5e7d04d83422cbbef02c1c6ee1b46bc4f3a70",
+    "app/enhanced.py": "1d4c8f4cb42e97eddd658583732c5789914dfccc2168a89d5e4b65777c6db1dd",
+    "app/enhanced_core.py": "456042dd0f8a0464cbd94c1d3af0e9eb86d8277aec54a0d071db20d0419c5431",
+    "app/firefox_video.py": "80c493b1cf06a59e18a7d2589e9cf782118126390902632627cbebe0778dadcf",
+    "app/i18n.py": "f21ccc88a44109492924cc2934ef1109f1d73e38083fad109c6a62ae4987f003",
+    "app/inline_confirmation.py": "2a47b7b649ecc9f655e9562eba50c1b63a2f19505778ebae137020a2abaccd29",
+    "app/installation_cleanup.py": "075255f8106bb3684e0776177e533d73105826cfb2d5808dd7179e3f231cc6fd",
+    "app/installer.py": "ac266d4792d34a87907cc4ef084e5b65c2fd792ce77c6fbd1e3352370c906d7c",
+    "app/interaction_probe.py": "1b669f6cd55b07a87d5eb80dd57fd9c62baf0e41898501e40da3774e580f5105",
+    "app/island_widgets.py": "78326202212604eb8dc40086c8c1d42da4e93eed6623cf2cd531f73f2dd96636",
+    "app/linked_report_motion.py": "5d226c5ff3582c32daed80903790ce8c3e6a815b29252f369186f196e61b50fd",
+    "app/log_catalog.py": "c8944873b01e5c2384987584cd451544410862ffe4b0f73221512019b37ad241",
+    "app/loop_cache.py": "a1ce5fcf4c69510e19f4755659f0a9d44d955fde43d91b5c5483e6e1d3a87e0e",
+    "app/material_controller.py": "f5bfa9ab008d375470c17d514ad9993c65f1cdfce43e8cc47bb34e7544ed2476",
+    "app/material_probe.py": "de4e878b9efbbee0fd7a5b0a9d10dfba6ca59961de4103184905340f7045a616",
+    "app/material_removal.py": "96610bf2e79ca9a73ad249ff266d9c249d6e13b471bce2c2c3436c4eb87a9232",
+    "app/material_store.py": "7afac9ee9553e7f18bcd2439915a43619c65eebb19241df7df76424e7ae40e4f",
+    "app/native_coordinates.py": "a1e3947bfc3fd797fc7af841ddb06c5379beed4b83c4cabcda9f9bed92a17944",
+    "app/number_controls.py": "143fc6c7f53a3b1f025f3ad131928d6063a8d93ba3f8b67360ea0121ef8385cb",
+    "app/optional_tools.py": "1cb6b582a90bd69bb508b7254b7455d688c624103709354cc197627a063e7057",
+    "app/panel_transition.py": "4a1b99664345c78828eb2cfc6997b3ae130a63914e2f58abeabf23b6636ae22b",
+    "app/performance_metrics.py": "5f3d193de64eac6679fb5829e31e24116a421e8e0338dd090ee95d35f0f7f4b4",
+    "app/pet.py": "a1477cc73691d5e335bf9fd72a614de5f242bb4bf0c4b268db657a2e0d7f9d34",
+    "app/prepare_assets.py": "8819ed030afc1401d6e33241f174250e43b2b00fe8207991a6d8a23ed6b80b6d",
+    "app/program_location.py": "1da75428513303657d302a7d0ae5c13e634197a43528769c12c224264e3db061",
+    "app/program_updates.py": "1ebe3f9564351502478f60427e69027e22ebf539f2ca4ccea4a6c4f2219a46f6",
+    "app/program_update_apply.py": "3e2bba2d6870335870e2ae2040606a62985932624ada0091a507fc37bc01ede1",
+    "app/qa_bubble.py": "8d59a82b8f3109a8c5af527ce49b3ddc9229dacc91096fa2458f69985ea6aae5",
+    "app/qa_desktop.py": "85d4b4cf143d50d72215e75dac65f0c4c54259f8344d56ff987cd756789c8e87",
+    "app/qa_stress.py": "aa1c873b2ead9e377adca7e469aa3cbeb38f6d8d5fcdb0bcf61cf016f35144ab",
+    "app/qa_window_order.py": "0ef373cdfda0937351e352e6f416fc5663e77576cf583c164c2297b5cd42b392",
+    "app/quick_actions.py": "c0f0c8e11c3a1a2c253f4664323e76f33d7c035d3d5c7ca1febffa5de82d2ce1",
+    "app/quota.py": "d0044016ce1cad416f480f57a8dc0fded78b5369b509c6897a89c7085118f242",
+    "app/quota_compare_ui.py": "c5edda29d1937d597d1d8c5f68abcf0446f774efbb9d9ec5e391bc06a13e0633",
+    "app/quota_history.py": "bd3646c810188dd30370b93a967d5dc5cac0b320947f2714bd44882da45cf740",
+    "app/quota_summary.py": "a36b1b8e30bf7d5b087f0b66df35c6e0e1ccc284892303603120ce2d1f21e176",
+    "app/quota_summary_data.py": "9cf458afe2cfc7b3e0edae52e152359c7ae382669c22f9d0b99a02a66a354684",
+    "app/refresh_flow.py": "e62a1bcc8bc6de9000ca1f6e4b141ea9bae885ef31b84bf86795b2b39b88bfba",
+    "app/refresh_indicator.py": "fdc1c54a7aa3f42a36262d226ec3b8b68ab3639cc5ecfe2e724753d36b77da71",
+    "app/reset_card.py": "cabaa9b63b429b97dd619653de2586d136c55b37b4c6f1c0235189a3a5e57f86",
+    "app/reset_presentation.py": "0d6bad7663254a4ec2e09da5761331d4d47f45096b11c8d826591407ba0eb6b4",
+    "app/reset_watch.py": "b2e07c8a75a65517eb49102d26acd61f120cb2252ed34d9aded8c4b9fcbc0a55",
+    "app/ring_metrics.py": "9392aa32a7fa9b4f3fc055d16cd2fc13bf64486e7c101db3e622af2458e715d0",
+    "app/ring_widgets.py": "f0bcd8a6a077bef02a0ce23089a613462e77d3221dc3acc33fcde88694f52f09",
+    "app/selftest.py": "0c4dcaab9a8e2c97888e1591a2891ef478857fa5795852f9a2a2736249fdab7b",
+    "app/session_read_state.py": "ed6738f7256ca13470590dedf5165168c8113769a86f4e3354d45dea6feeef72",
+    "app/settings_controls.py": "b78e0791f808d6182b2dca53341b3976ad3f5100efca07188702cbb0dea911f7",
+    "app/settings_draft.py": "0c412ead94134ae3025b802d7f04cd8a19a3542a815f7505f7cbba1d9709b62b",
+    "app/shared_assets.py": "78d4470310e5d7180f715e70ad0210d6f71fc96690dc7bddac1d83f592af7cca",
+    "app/silent_notify.py": "617db3f25a3fad6fa217edadaa6566dd15db5039136ad4626a563ed7ddad0628",
+    "app/spring_motion.py": "50f9b67ff44da491ca2705540623f90e5b4f34ca74e092ab7767903cc71b54b5",
+    "app/status_indicator.py": "7db0d90a5dd1f4637a035ec5bbbb570deb851885004d4263e79ca7621c196cf3",
+    "app/status_motion.py": "8a52d6218f92db2f459a4e1c9e62ce43bd2a7a0927217ee8dcb8eec3b612912b",
+    "app/status_paint.py": "67d4542cb00ba1db2d4dc53bae53e2b793667d8242d47e99f2de115ad66bbfac",
+    "app/status_reactions.py": "f7dd0a4378b2619a409b59ca065820a92d3fe473a43f072c21062e8b7d7a3f51",
+    "app/storage_locations.py": "bf5c50fa76fb40869fe8c60fc6788876f6f313bb818030f6737121fe93a8e062",
+    "app/stream_player.py": "2c7971baa8d76a4f945cad5c44f5b6a80e0a4383a6ae69fb8361b1481de9a78a",
+    "app/surface_morph.py": "89f3cc7084b4c7334a0ec0e1183bf239d4cc542d0071205db6b027a823622ed8",
+    "app/sustained_assets.py": "e407796231183cbcd1008fc3d43b6209640cbdd97ddcf4c00574086f3ab261f9",
+    "app/sustained_player.py": "f5797e3842004d95a8265096fa6bd8f8b2d12eef112b4cf3a37795998e81dd43",
+    "app/sustained_probe.py": "2a154fb76d273918e358a309d8227f5db6eae893dad19b50448df642cdf7264b",
+    "app/test_animation_load.py": "bfa41a05f2e2a8f4c33a9f4988ee5abde9626489e65bddcaffdeea14046daf90",
+    "app/test_animation_quality.py": "e46247b3185a5519c735074223aee31ccbc0b80009c44e8f21b3505db45b98db",
+    "app/test_animation_updates.py": "8c0b44aff64104985d09e21aa96f22f01d82efb23b84c5cabac5a8533b2672b8",
+    "app/test_app_updates.py": "4f69c6f732934fae0beade16380ec156fde4242332753c7344ea8cad77ea6438",
+    "app/test_audit_fixes.py": "0a6e811127a7464cd6a4e838912d764a467bfcbe5731c35c17a208899e002c69",
+    "app/test_book_reference.py": "193111f687daa77df499c9b33378a9bf85583d1f0520df0f0a168cd532fb4345",
+    "app/test_bubble_resize.py": "fbfe01ef74ec4a2e65cdad6ee4ff5bcd420ae217bc03df8f572cd98d59701e60",
+    "app/test_card_motion.py": "cafedc332a6811f83baa994ccf636d4df604fc33b1d3288387675f58f4146925",
+    "app/test_chat_config.py": "f3ba8b3f0796d2f4acc3c264cd3c3d01d10d74ba0aca3d0a1880efc5a672fde1",
+    "app/test_chat_config_ui.py": "8a614d2fba4e194c222bf7ba4168224c89182f86758023c6bed937b9e036f476",
+    "app/test_chat_transport.py": "e5a155c1db7b364b49ca33dd15d1d95a46cdda9232ca202ed91698d7aac418c3",
+    "app/test_compact_bubble.py": "644b13403a77388b0ab5112a82e2c5bb41b8d3dc3a2cb466512dfeb444f963dc",
+    "app/test_companion_options.py": "2eded6f29b514f79872f54e2dbcc77346a9c18ecbbe7617a7f53a2bdb147d3bf",
+    "app/test_connection_and_sessions.py": "1e7c5487032a3fd1180502019ef3068aded55c7ffffca593eb854ada5e6903dc",
+    "app/test_continuous_desktop.py": "2bd4203907a06841c66b9f3e38a0197b430a0d51ab31a53845cf2d7604e1bedb",
+    "app/test_continuous_work.py": "f328622266ef8ec745cc7a4a9e8a0d687297f4f3cb335dcffcb07bbc39fa9382",
+    "app/test_conversation_navigation.py": "1fb26d1040a38343549ebfc2383f7c08d61135a85ecce0b0f3fafd6359dcc379",
+    "app/test_conversation_rows.py": "2a61b53e8fcaaef95987551de7a24f5a90c44421a8c43b1448bed6af6130f106",
+    "app/test_daily_report.py": "8ffd2a8b0e30d47efc3b91f9721a441df950e5c41b7590941197c658c6260217",
+    "app/test_decoder_runtime.py": "62e83b7dc54de8e6cf4ff866b224544545511ec3e0ad87e6c87f7721c1422a26",
+    "app/test_deployment_transaction.py": "b94f204379aa8cf2f177b2e34958c40b9ee7e9e719e9eaa1de41bc1d9630578c",
+    "app/test_desktop.py": "5ff82b862d6d8243dc49903fc7d387ed77360e251e876fd5d55eb11a0e622f11",
+    "app/test_directory_deploy.py": "79ccec6f025d8f4e9e953c16054b5281e4011504707421d13b92b585dc5596de",
+    "app/test_enhanced_core.py": "941c23260589f1a033a5931df220c5430cc76dbc9419428bc71e85f51ac84b48",
+    "app/test_enhanced_ui.py": "df34335166c45bdcf6377a778d66018b231dcd07f47e5938cc1bd3f58bea9cd7",
+    "app/test_entry_icon.py": "e338ec735a2d29e453dd7cc1810460290dde9b0a3f9c2a05682f2a065305ddaf",
+    "app/test_header_refresh.py": "e5f3e68b02b5b84cd39c4c59d3ba2a495d811c392ce117300fecb20ea28f5983",
+    "app/test_i18n.py": "dd5b62f3dd782dd936e23a7379625f3d64ec23cf47329fc65106d1db63945d0b",
+    "app/test_independent_cards.py": "283ea0a443921515f589930a7597ec32760b8a93297e0ba03a487d62da96bd07",
+    "app/test_interaction_batch.py": "92428a6c2262cdae9145db052fcc759b78df5748b55b1d42b1ac8fc515475065",
+    "app/test_island.py": "b97f77907d53f6e6deb47f739149fcdb86432cc04baa6ebe77ea78e20d1c0bb5",
+    "app/test_linked_cards.py": "fccefdc47c39a510b59797d54b9dce6fa5eb7f270205da13145999ebdccc1325",
+    "app/test_liquid_status.py": "4cce4e48e6134fe4ecd8b3d9a64b945d7af5b3a0de87e974273e00ade6e3486d",
+    "app/test_live_compaction.py": "f9b353cbfff2ebc56ac0da94e4d5fc5bd057c60bd8476d78b9f73e5d840daeb8",
+    "app/test_loop_cache.py": "1ba6fd66d5f4991322698d51b434d088b253ddeb528e47141d04267da6015a03",
+    "app/test_material_controller.py": "3050e1d43d7a93ab5d2fef47e098dd2dc195c94d58c1db154d4e89b27fac74f0",
+    "app/test_material_store.py": "2e9afa69bdd7f43cacb645835339640784be90e95cdb1f6bdc7313fbfd772e7a",
+    "app/test_native_interactions.py": "42a818c8a9c6b325e7bef26c7c49de8c8a2a3126756dc8d55e242059ff8b7e01",
+    "app/test_optional_materials.py": "bde4f8088a531954b730b2b02c9f26ed11f339650de8ac4378f046b73a6861cc",
+    "app/test_package_optimization.py": "2524f67589188a811b47d685e46583a76e2f4aaf8d59029ed48b1e3c51cb132d",
+    "app/test_panel_transition.py": "d03f46cfc5d3dff55ca86e6cdd0e32e0b376f4bb7cb18dfefefd2f8caf196d62",
+    "app/test_performance_paths.py": "961dda437aace27169d3d55cde16a86700b1b5967cd84acc48fc81b040acf852",
+    "app/test_pet.py": "2f869e3f247d97fe835af32cb396dca8f5a8df64add44431db0ab03c02458242",
+    "app/test_program_updates.py": "32cf81c4d3a5b4fa0bda03ee3f99b3cb17636c4141762a1534c36e31e816b784",
+    "app/test_quick_deployment.py": "0d793107f376e6e2546e457c3d2855eb8c2bf2068b684e7b9f1351f1840bb920",
+    "app/test_quota.py": "b212ce46ba2d6d7a2c79082326454576f3ce066ec3c1675cf9e4b4440e892f24",
+    "app/test_quota_compare_ui.py": "d35f4a5b1cce14c6ed23c372fa5e05cd9a9f070e334d64c0c989beb22481d152",
+    "app/test_quota_history.py": "1c3ca38a50edf40db35ae48f4293f0db6c0e914049179487f9266a705888eef0",
+    "app/test_quota_summary.py": "46e63d4698173868bb43a610b71182a2e55df797e112c217bceaa7381186def3",
+    "app/test_quota_summary_data.py": "d58601166123f848ab97aea655f35e579c68ab96949f6ac4a6020d135c552054",
+    "app/test_read_completion.py": "a18b9230b0411e1dd65821c572ef86358694ece3dadbec22b3626e001d867953",
+    "app/test_refresh_flow.py": "47b6be7df9115452ebf6e0c86c438fffcd5ac88ed3aae5e6db1974821e76a36a",
+    "app/test_refresh_indicator.py": "f3a0c72b77f2a82263e0ce80608a81085a7d1671fa41fc5210dec65d89abb801",
+    "app/test_report_chart_response.py": "7dac731e724f793ce4886b52c70871bfccf123a7095e41df4bb3fa7406980807",
+    "app/test_report_transition.py": "edbf82727f1f2b9b5f21b0bb6bb3075e76a026ffff352a2fd60cadb48fb063a3",
+    "app/test_reset_card.py": "ea0bb4d4656b172b0c345e636c106c0ec4e7a49b9c87aad498b0e6d2b3678e12",
+    "app/test_reset_presentation.py": "c02aad0c7d538350707dd5332563ebe5ccf9c18f9ae64d82d4ebcbbeb94e0e57",
+    "app/test_reset_recovery.py": "aaddad2d7448de109855e449df6b1852d1452987708cafe948136463c12ff8cc",
+    "app/test_reset_watch.py": "2cd2306f6ab5f50282d3fddcb1195c07aee9d9343f3e12f9ec71076c0af365e0",
+    "app/test_ring_legibility.py": "e0a291c7321264ed8191e63745720e8f926fcfa87150699132accd35269ee7f0",
+    "app/test_ring_metrics.py": "914bc3182939cfffe79b7701a4f817668f2e7c38261a8c97173240bcf767fdd1",
+    "app/test_ring_widgets.py": "8aefc715d80dd8cc88efe6233495459bdaef8cb91816bf641cd7e38beb89abdc",
+    "app/test_second_batch.py": "7568df3d0e129facc606b0355b3c6cbf0796744b8101b4a2ad06ef50766cca0b",
+    "app/test_settings_controls.py": "cf08e9cf8a59ad31c5d5810f906895c12403ca278b8838fee06d8d30221587db",
+    "app/test_shortcuts_startup.py": "caec6e0b1cb68613780a647eb882c0ac1b256eeaa09d527ec87d76c43720c766",
+    "app/test_shrink_landing.py": "f17e8fe55313033daa6bde085099da209145e67b58d18cd59a4e92aa5611576e",
+    "app/test_soft_curves_navigation.py": "48e840e88545fe3b2c566c7b58c18cbfdbfd81b9bc63aac2a9438cc4c6ccf773",
+    "app/test_spring_motion.py": "c2ab5e51cd0d166ea32d0101d4785ca0deca1a7f26035b37e4462cadf3aed015",
+    "app/test_status_handoff.py": "f6c80156a203e744b61308fe99ccd40f82f191e577976ac90c8450ce3d92fa84",
+    "app/test_status_indicator.py": "7a1fdaf77febf9f133275e42ab1c048b05247afb32c2dbeab9a720c502956bc6",
+    "app/test_status_morph.py": "bbbf1d9c6af98a4a6c47d641a9037df55cfd5fa44b78954cef899d639e5e97dd",
+    "app/test_status_reactions.py": "d1765d351a0e0c2f760be63c6c63b16188621bb1102ffad05f31df9fc4d75498",
+    "app/test_storage_locations.py": "0ab4a146eaabf890089d9d0a25b647a1df729249d4fcf48c6a869bb2381667f4",
+    "app/test_subagent_notifications.py": "792ee1bfeb1c7999d8fbbf838d2509eacfa239a6e6b02e92ad0ff335f59a56f5",
+    "app/test_surface_handoff.py": "c615fd650d3abb318ccaf43465cb15b6f6d79ea0050b71126576f284ac04c9c0",
+    "app/test_sustained_player.py": "315fbf38424920baf7caa52d2d7a6eb78e07d3ffd0013928ee0dae89e16736aa",
+    "app/test_sustained_reactions.py": "ea207d41024c082d438d28ba433e80f2aa9ae2cb3d55fc6146c0266e83508f14",
+    "app/test_third_batch.py": "af1c7436bed5e45167b86125996062b1e4876cd542ea9c4c7be94ba6639e95c2",
+    "app/test_timezone_utils.py": "26f742ea33cb64bc272c7c38a1ccd9b2ce897a59e8561997677bc010478c3186",
+    "app/test_token_calendar.py": "d68dbdb1a2d196b06c179f0bb1dabd377e10dd6322bb77a0a83f7d11ff71728a",
+    "app/test_token_charts.py": "fde1615dd9cf8300ac626c2db73a4bc76a6b7decb9a8dfa53aec3d622c2279dc",
+    "app/test_typography.py": "7dab43b116902c0cf9c271e1abcfd4da7e93b3c392ab399b19dd7b28a100b94e",
+    "app/test_update_integration.py": "6d0cf9258965e125dc9419a92402dbbbfa148c9d1b9ac44ea90d605324ea67a1",
+    "app/test_video_fullscreen.py": "bc8db02299d935208b7112fbae6f9c6151f62e89a87d1b9d1c5bc85306cfd761",
+    "app/test_waiting_status.py": "953551d2a3c40a8a35f1ad6540c123dbc98a3f3e613ca3eca79b4571221e088c",
+    "app/test_wandering.py": "720176b983d107822d69a36276fd2330b579572710c53dd9d6a321eed21f7fbc",
+    "app/test_week_cycle.py": "e7379046d3c656192765b5267c44b5fa58d127f1ea465697927aa8db3f78ae67",
+    "app/test_work_actions.py": "196a9f8c214653e26b9bba1564be81794e92d70db9f01690d0dd57be9253c56b",
+    "app/test_wsl_codex.py": "5666fed7522a0cc32fbd393d066a03df07aae581b33918e74532671fb8618ea3",
+    "app/timezone_utils.py": "0988af61c61318aa21ce21bc8cea7ed2ad49f021b3fa60a1cf6a7c605ae8e8d0",
+    "app/token_analytics.py": "5ac44561f4bdb07d87e194307be4a7ef377de26403b69d0e5fb75c0277e64505",
+    "app/token_calendar.py": "ed695f3f56e3e1ac0fa05c58205bdadeb5e6fe43fc8540df29c43352e957a158",
+    "app/token_charts.py": "9570a366a1d6721c03f908d0c50c698413704dc62641334040144c758456d313",
+    "app/typography.py": "c69b6d37891160ba759bb569c5091c42eb8e074263408b24ee8f95b593ddb814",
+    "app/ui_theme.py": "235a6db636b549685d534e580e18653c097099047d557cea6ed71d057891af2f",
+    "app/update_controller.py": "5ff468c2217c098bcbba395a68939f09df2656096ef5b33c4697d2d529fe7804",
+    "app/update_widgets.py": "6a06d7be2376ecd38e50ed7db5e24522446a5321f6578ce23f1bb40cc4b2677f",
+    "app/version.py": "cdeb9c799a094a00b0f72e5f6055fc2c4df9e242cfb5e3d0279fcd56abeff4a0",
+    "app/video_fullscreen.py": "9c52ba0429e5cd8d6116c3c3170d6dfc1e6d57928fca31430316d9ac513d9569",
+    "app/video_yield.py": "3542de1ae969620f42c08d802c24021e92febb721e998e2ca25187bc673182f6",
+    "app/week_cycle.py": "1ee635e34187533b46375dd229eae053d495a2624f134abc35531ac032aac1fd",
+    "app/wsl_codex.py": "ed85a9b6de90d31922c8229dc5ee38328cf1efa35cc31e3287501214040189c4",
+    "build_local.py": "9e0b6949211eb876b6f9d0064aab897891cfadadda86a38736a64d1cb56390c5",
+    "quality_check.py": "46a53f1e3a1722f5758c2d33f40e383383c6596c99f38b320f638c8d5d012139",
+    "build_release.py": "a41e302c2127805e070aea154a39d3a598b67d811c3ef4410ca8ef0aa0fd13a2",
+    "build_card_only.py": "a1e1e45be7706330b0087e8e0242fefe98c003c8b012bb46210c179cae35b9e4",
+    "check_bundle.py": "407825d7420e2dc13d37527185b4d006ccfb57b2c77cf3c07fdcf87a288ba91c",
+    "deploy_release.py": "2d83032f63d945fcd3ca836b5d1b28b50c3d0f042fd63998496fd29d4ed1c8d1",
+    "release_version.py": "f0036a8dfdb637a80f9015292846aadc3e84c222894b2c12d909d364eb2d6728",
+    "release_retention.py": "581d34365bdd3d5efe4ac7b22d299332bb3226c235e046996575a65a3d7de5a5",
+    "asset_pack.py": "9fbe5f0c64bf0aab7b1300ee37c5aa1a07c90ec152b6b8c41617b521fa7c74b2",
+    "build_materials.py": "c50fd95542fe4c86f29209f968df56dc7ec3339ecb3187217dac8b86aa221139",
+    "build_program_update.py": "e2aa8f1ddc442ee799dde11636ecb1fef6ec5e8b7388f2a556e49e8b4df53268",
+    "package_trim.py": "2b2521228eb5e2e5a42da88820d224b78c0dae9c1308194e6c02d7ebf34f58d9",
+    "test_local_workflow.py": "cd719308793557f97b717a92f91556bbfc504e263bdf222ed15b23d6e9a3968d",
+    "test_release_version.py": "4cfb9fbbefda3e62f28d7d07b37c5241c1d91acd94921c0d87b5d246a38f8e83",
+    "test_release_retention.py": "f6ce051a681b27e55353d1c2f59e4114c1a09e2f6af65884306c622af29b0f26",
+    "app/material_catalog.json": "b31f45ce199507eb0d04c430012eb527d5874e65b5b3f004d4afbb3c330d3590",
+    "requirements-enhanced.txt": "40bea52e505a9569918d8238ff007da50f4118f4ce952fb914e915a3bc1170f1",
+    "app/book_catalog.json": "86ed69aab9ffc6d7579840da324cdd89a09182687346792f0ccf7b234727b592",
+    "app/fonts/ChakraPetch-Medium.ttf": "24b98ee7edea6184310c7c04226ae927c3ebb37a27124507b5dfff6ef41ff180",
+    "app/fonts/ChakraPetch-Regular.ttf": "75a36533799a5354f59fe4263fdb5c4077d80c0284d9c68ca9d518a6a4cf0333",
+    "app/fonts/ChakraPetch-SemiBold.ttf": "e0e258884d8693693c1476e2457c558117658b4b0ee606268724f91aa3b8e113",
+    "app/fonts/NotoSansSC-Bold.otf": "b016ec10fd069332baa937ba46c7f47518ad4bac4589853842f7a0238f46a4bd",
+    "app/fonts/NotoSansSC-Medium.otf": "3375ae39dacfc1f3446c5bdaec586c95e30536a26e194dbe73aeb1d061af32d0",
+    "app/fonts/NotoSansSC-NOTICE.txt": "758a548d00ff50817e21670b49cf22e3556bd49aa5713623fa7d2e8197637d17",
+    "app/fonts/NotoSansSC-OFL.txt": "88f117575237307bdd86a17ef15e21790fc9a662fe4dfb103ca1ca077f0d9982",
+    "app/fonts/NotoSansSC-Regular.otf": "16a4d13376f3eac1f4cccec5482210a1a1541de824dc8a73294d29daddfec2ec",
+    "app/fonts/OFL.txt": "af39909c36b215eef56267c54843b6ffa9d2a81a8850fdeffde82bd9e4c58238",
+    "app/branding/bailong.ico": "ec622073113642f7bf3bb0f503b7c211b26daf6fca0bd8d5399c38dcdabacbf4",
+    "outputs/白龙桌宠素材/素材清单.json": "fe91d24c6bfa87304c21e41eb7139569eb0864a17e1ca5f9fea5d3e5f5f46ead",
+    "outputs/白龙桌宠素材/quality-v5/work02-seam-0.webp": "857aceb6f32634365488e09cebe239fce1d494d90273cc0b08c7f2a1ed60e43a",
+    "outputs/白龙桌宠素材/quality-v5/work02-seam-1.webp": "8ae683c41791e0fdad0ad45f55106d950f8d08877afc28b752ec0976d1b0b1c5",
+    "outputs/白龙桌宠素材/quality-v5/work02-seam-2.webp": "dada51daafc4da93073232635de8e76848587773d03b2fece54062c91e87a7c2",
+    "outputs/白龙桌宠素材/quality-v5/work04-seam-0.webp": "17d0dae31200f41d205380e3f5effd8f6d2b13fe8b3a3ce2b1a0eefe1d3bb418",
+    "outputs/白龙桌宠素材/quality-v5/work04-seam-1.webp": "f906aa83fd10ea59ff2c5e9b49e4c41d72f95860056c14894c1f34e8a175662c",
+    "outputs/白龙桌宠素材/quality-v5/work04-seam-2.webp": "9f82cc558f12949177ac7a81ca7efce149f68d4a1207c908b8f536af54a6f2e2"
+  },
+  "sourceUnchangedDuringTests": true,
+  "installationManifestUnchanged": true,
+  "modules": 92,
+  "tests": 989,
+  "passed": true,
+  "records": [
+    {
+      "module": "test_animation_load",
+      "returncode": 0,
+      "seconds": 0.81,
+      "tests": 7
+    },
+    {
+      "module": "test_animation_quality",
+      "returncode": 0,
+      "seconds": 0.31,
+      "tests": 4
+    },
+    {
+      "module": "test_animation_updates",
+      "returncode": 0,
+      "seconds": 1.36,
+      "tests": 11
+    },
+    {
+      "module": "test_app_updates",
+      "returncode": 0,
+      "seconds": 0.84,
+      "tests": 21
+    },
+    {
+      "module": "test_audit_fixes",
+      "returncode": 0,
+      "seconds": 2.64,
+      "tests": 18
+    },
+    {
+      "module": "test_book_reference",
+      "returncode": 0,
+      "seconds": 0.52,
+      "tests": 4
+    },
+    {
+      "module": "test_bubble_resize",
+      "returncode": 0,
+      "seconds": 1.34,
+      "tests": 6
+    },
+    {
+      "module": "test_card_motion",
+      "returncode": 0,
+      "seconds": 1.95,
+      "tests": 8
+    },
+    {
+      "module": "test_chat_config",
+      "returncode": 0,
+      "seconds": 0.64,
+      "tests": 19
+    },
+    {
+      "module": "test_chat_config_ui",
+      "returncode": 0,
+      "seconds": 0.62,
+      "tests": 13
+    },
+    {
+      "module": "test_chat_transport",
+      "returncode": 0,
+      "seconds": 4.11,
+      "tests": 12
+    },
+    {
+      "module": "test_compact_bubble",
+      "returncode": 0,
+      "seconds": 1.42,
+      "tests": 14
+    },
+    {
+      "module": "test_companion_options",
+      "returncode": 0,
+      "seconds": 2.17,
+      "tests": 8
+    },
+    {
+      "module": "test_connection_and_sessions",
+      "returncode": 0,
+      "seconds": 0.23,
+      "tests": 11
+    },
+    {
+      "module": "test_continuous_desktop",
+      "returncode": 0,
+      "seconds": 13.91,
+      "tests": 7
+    },
+    {
+      "module": "test_continuous_work",
+      "returncode": 0,
+      "seconds": 0.09,
+      "tests": 10
+    },
+    {
+      "module": "test_conversation_navigation",
+      "returncode": 0,
+      "seconds": 0.7,
+      "tests": 5
+    },
+    {
+      "module": "test_conversation_rows",
+      "returncode": 0,
+      "seconds": 0.31,
+      "tests": 10
+    },
+    {
+      "module": "test_daily_report",
+      "returncode": 0,
+      "seconds": 3.55,
+      "tests": 15
+    },
+    {
+      "module": "test_decoder_runtime",
+      "returncode": 0,
+      "seconds": 0.45,
+      "tests": 8
+    },
+    {
+      "module": "test_deployment_transaction",
+      "returncode": 0,
+      "seconds": 0.95,
+      "tests": 16
+    },
+    {
+      "module": "test_desktop",
+      "returncode": 0,
+      "seconds": 8.05,
+      "tests": 26
+    },
+    {
+      "module": "test_directory_deploy",
+      "returncode": 0,
+      "seconds": 0.55,
+      "tests": 11
+    },
+    {
+      "module": "test_enhanced_core",
+      "returncode": 0,
+      "seconds": 0.14,
+      "tests": 10
+    },
+    {
+      "module": "test_enhanced_ui",
+      "returncode": 0,
+      "seconds": 1.14,
+      "tests": 8
+    },
+    {
+      "module": "test_entry_icon",
+      "returncode": 0,
+      "seconds": 0.64,
+      "tests": 3
+    },
+    {
+      "module": "test_header_refresh",
+      "returncode": 0,
+      "seconds": 1.14,
+      "tests": 8
+    },
+    {
+      "module": "test_i18n",
+      "returncode": 0,
+      "seconds": 0.09,
+      "tests": 9
+    },
+    {
+      "module": "test_independent_cards",
+      "returncode": 0,
+      "seconds": 2.31,
+      "tests": 6
+    },
+    {
+      "module": "test_interaction_batch",
+      "returncode": 0,
+      "seconds": 10.64,
+      "tests": 19
+    },
+    {
+      "module": "test_island",
+      "returncode": 0,
+      "seconds": 1.42,
+      "tests": 19
+    },
+    {
+      "module": "test_linked_cards",
+      "returncode": 0,
+      "seconds": 2.27,
+      "tests": 11
+    },
+    {
+      "module": "test_liquid_status",
+      "returncode": 0,
+      "seconds": 0.28,
+      "tests": 7
+    },
+    {
+      "module": "test_live_compaction",
+      "returncode": 0,
+      "seconds": 0.19,
+      "tests": 16
+    },
+    {
+      "module": "test_loop_cache",
+      "returncode": 0,
+      "seconds": 0.38,
+      "tests": 5
+    },
+    {
+      "module": "test_material_controller",
+      "returncode": 0,
+      "seconds": 0.75,
+      "tests": 8
+    },
+    {
+      "module": "test_material_store",
+      "returncode": 0,
+      "seconds": 1.52,
+      "tests": 18
+    },
+    {
+      "module": "test_native_interactions",
+      "returncode": 0,
+      "seconds": 4.72,
+      "tests": 13
+    },
+    {
+      "module": "test_optional_materials",
+      "returncode": 0,
+      "seconds": 0.52,
+      "tests": 5
+    },
+    {
+      "module": "test_package_optimization",
+      "returncode": 0,
+      "seconds": 0.55,
+      "tests": 15
+    },
+    {
+      "module": "test_panel_transition",
+      "returncode": 0,
+      "seconds": 3.55,
+      "tests": 18
+    },
+    {
+      "module": "test_performance_paths",
+      "returncode": 0,
+      "seconds": 0.73,
+      "tests": 7
+    },
+    {
+      "module": "test_pet",
+      "returncode": 0,
+      "seconds": 1.78,
+      "tests": 12
+    },
+    {
+      "module": "test_program_updates",
+      "returncode": 0,
+      "seconds": 3.42,
+      "tests": 18
+    },
+    {
+      "module": "test_quick_deployment",
+      "returncode": 0,
+      "seconds": 0.36,
+      "tests": 11
+    },
+    {
+      "module": "test_quota",
+      "returncode": 0,
+      "seconds": 0.19,
+      "tests": 4
+    },
+    {
+      "module": "test_quota_compare_ui",
+      "returncode": 0,
+      "seconds": 0.25,
+      "tests": 6
+    },
+    {
+      "module": "test_quota_history",
+      "returncode": 0,
+      "seconds": 0.22,
+      "tests": 17
+    },
+    {
+      "module": "test_quota_summary",
+      "returncode": 0,
+      "seconds": 0.92,
+      "tests": 13
+    },
+    {
+      "module": "test_quota_summary_data",
+      "returncode": 0,
+      "seconds": 0.12,
+      "tests": 12
+    },
+    {
+      "module": "test_read_completion",
+      "returncode": 0,
+      "seconds": 0.31,
+      "tests": 9
+    },
+    {
+      "module": "test_refresh_flow",
+      "returncode": 0,
+      "seconds": 0.36,
+      "tests": 17
+    },
+    {
+      "module": "test_refresh_indicator",
+      "returncode": 0,
+      "seconds": 0.48,
+      "tests": 10
+    },
+    {
+      "module": "test_report_chart_response",
+      "returncode": 0,
+      "seconds": 1.27,
+      "tests": 9
+    },
+    {
+      "module": "test_report_transition",
+      "returncode": 0,
+      "seconds": 1.55,
+      "tests": 9
+    },
+    {
+      "module": "test_reset_card",
+      "returncode": 0,
+      "seconds": 0.52,
+      "tests": 5
+    },
+    {
+      "module": "test_reset_presentation",
+      "returncode": 0,
+      "seconds": 0.14,
+      "tests": 7
+    },
+    {
+      "module": "test_reset_recovery",
+      "returncode": 0,
+      "seconds": 0.41,
+      "tests": 10
+    },
+    {
+      "module": "test_reset_watch",
+      "returncode": 0,
+      "seconds": 0.25,
+      "tests": 15
+    },
+    {
+      "module": "test_ring_legibility",
+      "returncode": 0,
+      "seconds": 0.33,
+      "tests": 5
+    },
+    {
+      "module": "test_ring_metrics",
+      "returncode": 0,
+      "seconds": 0.12,
+      "tests": 7
+    },
+    {
+      "module": "test_ring_widgets",
+      "returncode": 0,
+      "seconds": 0.3,
+      "tests": 8
+    },
+    {
+      "module": "test_second_batch",
+      "returncode": 0,
+      "seconds": 4.06,
+      "tests": 18
+    },
+    {
+      "module": "test_settings_controls",
+      "returncode": 0,
+      "seconds": 0.45,
+      "tests": 6
+    },
+    {
+      "module": "test_shortcuts_startup",
+      "returncode": 0,
+      "seconds": 1.91,
+      "tests": 13
+    },
+    {
+      "module": "test_shrink_landing",
+      "returncode": 0,
+      "seconds": 2.34,
+      "tests": 8
+    },
+    {
+      "module": "test_soft_curves_navigation",
+      "returncode": 0,
+      "seconds": 0.3,
+      "tests": 7
+    },
+    {
+      "module": "test_spring_motion",
+      "returncode": 0,
+      "seconds": 0.09,
+      "tests": 4
+    },
+    {
+      "module": "test_status_handoff",
+      "returncode": 0,
+      "seconds": 0.52,
+      "tests": 5
+    },
+    {
+      "module": "test_status_indicator",
+      "returncode": 0,
+      "seconds": 0.61,
+      "tests": 13
+    },
+    {
+      "module": "test_status_morph",
+      "returncode": 0,
+      "seconds": 0.23,
+      "tests": 12
+    },
+    {
+      "module": "test_status_reactions",
+      "returncode": 0,
+      "seconds": 2.09,
+      "tests": 14
+    },
+    {
+      "module": "test_storage_locations",
+      "returncode": 0,
+      "seconds": 0.53,
+      "tests": 15
+    },
+    {
+      "module": "test_subagent_notifications",
+      "returncode": 0,
+      "seconds": 0.64,
+      "tests": 10
+    },
+    {
+      "module": "test_surface_handoff",
+      "returncode": 0,
+      "seconds": 3.08,
+      "tests": 8
+    },
+    {
+      "module": "test_sustained_player",
+      "returncode": 0,
+      "seconds": 0.61,
+      "tests": 19
+    },
+    {
+      "module": "test_sustained_reactions",
+      "returncode": 0,
+      "seconds": 0.17,
+      "tests": 13
+    },
+    {
+      "module": "test_third_batch",
+      "returncode": 0,
+      "seconds": 2.44,
+      "tests": 23
+    },
+    {
+      "module": "test_timezone_utils",
+      "returncode": 0,
+      "seconds": 0.12,
+      "tests": 4
+    },
+    {
+      "module": "test_token_calendar",
+      "returncode": 0,
+      "seconds": 2.42,
+      "tests": 13
+    },
+    {
+      "module": "test_token_charts",
+      "returncode": 0,
+      "seconds": 0.3,
+      "tests": 4
+    },
+    {
+      "module": "test_typography",
+      "returncode": 0,
+      "seconds": 0.31,
+      "tests": 2
+    },
+    {
+      "module": "test_update_integration",
+      "returncode": 0,
+      "seconds": 2.09,
+      "tests": 5
+    },
+    {
+      "module": "test_video_fullscreen",
+      "returncode": 0,
+      "seconds": 0.31,
+      "tests": 25
+    },
+    {
+      "module": "test_waiting_status",
+      "returncode": 0,
+      "seconds": 0.12,
+      "tests": 12
+    },
+    {
+      "module": "test_wandering",
+      "returncode": 0,
+      "seconds": 0.33,
+      "tests": 9
+    },
+    {
+      "module": "test_week_cycle",
+      "returncode": 0,
+      "seconds": 0.19,
+      "tests": 4
+    },
+    {
+      "module": "test_work_actions",
+      "returncode": 0,
+      "seconds": 0.14,
+      "tests": 10
+    },
+    {
+      "module": "test_wsl_codex",
+      "returncode": 0,
+      "seconds": 1.86,
+      "tests": 20
+    },
+    {
+      "module": "test_release_version",
+      "returncode": 0,
+      "seconds": 0.08,
+      "tests": 3
+    },
+    {
+      "module": "test_release_retention",
+      "returncode": 0,
+      "seconds": 0.2,
+      "tests": 7
+    },
+    {
+      "module": "test_local_workflow",
+      "returncode": 0,
+      "seconds": 0.48,
+      "tests": 10
+    }
+  ]
+}
