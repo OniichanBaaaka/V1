@@ -140,7 +140,7 @@ def run(destination):
                 checks[name]=True;save(name+'-end')
                 checks['mainOpacityRestored']=checks.get('mainOpacityRestored',True) and b.windowOpacity()==1.
                 if name in ('details_editor','chat_editor','settings_editor','status_editor'):
-                    checks['sharedEditorSize']=checks.get('sharedEditorSize',True) and b.width()==360 and b.height()==480
+                    checks['sharedEditorSize']=checks.get('sharedEditorSize',True) and b.width()==b.expanded_width() and b.height()==b.expanded_height()
                 if name in ('details_report','normal_report'):
                     compositor_sample(r,r.grab(),(r.width()/2,r.PAD+7),name+'-live')
                     checks['liveReportOpacityRestored']=checks.get('liveReportOpacityRestored',True) and r.windowOpacity()==1.

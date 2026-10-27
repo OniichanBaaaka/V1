@@ -4,7 +4,7 @@ import unittest
 from PySide6.QtCore import QRect,QObject,QEvent,Qt
 from PySide6.QtGui import QPalette,QColor
 from PySide6.QtWidgets import QApplication,QWidget,QCheckBox,QLineEdit
-from compact_bubble import CompactBubble
+from compact_bubble import CompactBubble, EXPANDED_WIDTH
 
 APP=QApplication.instance() or QApplication([])
 
@@ -87,7 +87,7 @@ class PanelTests(unittest.TestCase):
         b=self.b;b.toggle_details();t=b.size_transition;t.animation.setCurrentTime(100);current=QRect(b.geometry())
         for i in range(20):b.message('最新状态 '+str(i))
         self.assertEqual(b.geometry(),current);self.assertEqual(t.animation.currentTime(),100)
-        t.complete();self.assertEqual(b.status_view.text(),'最新状态 19');self.assertEqual(b.width(),360)
+        t.complete();self.assertEqual(b.status_view.text(),'最新状态 19');self.assertEqual(b.width(),EXPANDED_WIDTH)
     def test_interruption_starts_from_the_visible_size(self):
         b=self.b;b.show_page('settings',QWidget());t=b.size_transition;t.animation.setCurrentTime(110)
         current=QRect(b.geometry());b.show_status(False)

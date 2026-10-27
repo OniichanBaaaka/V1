@@ -15,7 +15,7 @@ DEFAULTS=dict(schema=2,scale=1.0,playback_speed=1.0,action_gap=2.0,
     capsule_action='chatgpt',capsule_website='',talk_min=30.0,talk_max=90.0,talk_quiet=True,
     talk_lines=['忙完记得休息一下。','我在这里陪着你。','今天也一起把小事做好吧。'],
     facing=1,character='builtin',character_preferences={},chat_follow=False,language='zh',timezone='system',
-    startup_animation=False)
+    startup_animation=False,panel_size='standard')
 
 def atomic_json(path,value):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
@@ -68,6 +68,7 @@ def normalized(raw):
     # Keep the pre-mode key as a compatibility mirror for older diagnostics.
     out['video_fullscreen_yield']=out['fullscreen_yield_mode']=='video'
     if out['bubble_mode'] not in ('auto','mini','minimal'):out['bubble_mode']='auto'
+    if out.get('panel_size') not in ('compact','medium','standard','large'):out['panel_size']='standard'
     from quick_actions import action_info
     out['capsule_action']=action_info(out['capsule_action'])[0]
     out['capsule_website']=str(out['capsule_website'] or '')[:2048]

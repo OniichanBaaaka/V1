@@ -20,8 +20,14 @@ from i18n import tr
 INK=QColor('#393343');MUTED=QColor('#706879');PURPLE=QColor('#8b78a6')
 GREEN=QColor('#b3a5cb');AMBER=QColor('#915e74');TRACK=QColor('#e4dfea')
 CARD_HEIGHT=90
-EXPANDED_WIDTH=360
-EXPANDED_HEIGHT=480
+EXPANDED_WIDTH=480
+EXPANDED_HEIGHT=580
+PANEL_SIZES={
+    'compact':(360,480),
+    'medium':(440,540),
+    'standard':(480,580),
+    'large':(540,620),
+}
 
 def editor_side_geometry(owner_rect, panel_size, area, gap=16):
     pw=panel_size.width();ph=panel_size.height()
@@ -540,7 +546,7 @@ class CompactBubble(Bubble):
                 button.blockSignals(True);button.setChecked(self.pinned if button.objectName()=='bubble_pin' else self.wandering);button.blockSignals(False)
                 if button.objectName()=='bubble_move':button.setEnabled(not self.movement_locked);button.setText(tr('已锁定','Đã khóa') if self.movement_locked else tr('移动','Di chuyển'))
         screen=self.screen() or QApplication.primaryScreen();area=screen.availableGeometry()
-        self.content.setFixedWidth(min(EXPANDED_WIDTH,area.width()-24))
+        self.content.setFixedWidth(min(self.expanded_width(),area.width()-24))
         self.editor_stack.setFixedHeight(max(120,self.expanded_height()-78))
         self._redrawing=False;self._fit_height()
         owner=self.owner_pet()
@@ -690,7 +696,7 @@ class CompactBubble(Bubble):
         self.details_tabs=None
         self.layout.setContentsMargins(10,6,10,6);self.layout.setSpacing(3)
         screen=self.screen() or QApplication.primaryScreen()
-        width=min(EXPANDED_WIDTH,screen.availableGeometry().width()-24) if self.expanded else 268
+        width=min(self.expanded_width(),screen.availableGeometry().width()-24) if self.expanded else 268
         self.content.setFixedWidth(width)
         self.status_view.setFixedWidth(width-20)
         self.clear();self.quota_refresh_button=None;self.reset_refresh_buttons=[];self.token_refresh_buttons=[]
@@ -774,10 +780,20 @@ class CompactBubble(Bubble):
                 if widget.isVisible() and type(widget).__name__=='TokenPlot':
                     widget.reveal.prepare();widget.reveal.start();widget.reveal.animation.setCurrentTime(self._plot_resume)
     def owner_pet(self):return self._owner or self.parentWidget()
+    def expanded_width(self):
+        owner=self.owner_pet()
+        settings=getattr(owner,'settings',{}) if owner else {}
+        mode=settings.get('panel_size','standard')
+        return PANEL_SIZES.get(mode,(EXPANDED_WIDTH,EXPANDED_HEIGHT))[0]
+    def expanded_target_height(self):
+        owner=self.owner_pet()
+        settings=getattr(owner,'settings',{}) if owner else {}
+        mode=settings.get('panel_size','standard')
+        return PANEL_SIZES.get(mode,(EXPANDED_WIDTH,EXPANDED_HEIGHT))[1]
     def expanded_height(self):
         owner=self.owner_pet();screen=self.screen() or QApplication.primaryScreen()
         if owner:screen=QApplication.screenAt(owner.frameGeometry().center()) or screen
-        area=screen.availableGeometry();height=min(EXPANDED_HEIGHT,area.height()-24)
+        area=screen.availableGeometry();height=min(self.expanded_target_height(),area.height()-24)
         settings=getattr(owner,'settings',{}) if owner else {}
         if owner and not settings.get('panel_detached') and settings.get('character_visible',True):
             room=max(owner.y()-area.top()-8,area.bottom()-owner.y()-owner.height()-7)

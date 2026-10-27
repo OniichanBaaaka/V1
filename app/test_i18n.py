@@ -124,6 +124,12 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(tr("重置时间未知"), "Thời gian reset chưa rõ")
         self.assertEqual(tr("额度未知"), "Hạn ngạch chưa rõ")
         self.assertEqual(tr("等待刷新"), "Đang chờ làm mới")
+        self.assertEqual(tr("本页恢复默认"), "Khôi phục mặc định")
+        self.assertEqual(tr("任务面板尺寸"), "Kích thước bảng tác vụ")
+        self.assertEqual(tr("标准 (480×580)"), "Rộng rãi (480×580)")
+        self.assertEqual(tr("适中 (440×540)"), "Vừa vặn (440×540)")
+        self.assertEqual(tr("大号 (540×620)"), "Lớn (540×620)")
+        self.assertEqual(tr("紧凑 (360×480)"), "Nhỏ gọn (360×480)")
 
     def test_v120_v121_translations_en(self):
         set_language(LANG_EN)
@@ -149,6 +155,12 @@ class I18nTests(unittest.TestCase):
         self.assertEqual(tr("重置时间未知"), "Reset time unknown")
         self.assertEqual(tr("额度未知"), "Quota unknown")
         self.assertEqual(tr("等待刷新"), "Waiting for refresh")
+        self.assertEqual(tr("本页恢复默认"), "Reset Tab Defaults")
+        self.assertEqual(tr("任务面板尺寸"), "Task Panel Size")
+        self.assertEqual(tr("标准 (480×580)"), "Spacious (480×580)")
+        self.assertEqual(tr("适中 (440×540)"), "Medium (440×540)")
+        self.assertEqual(tr("大号 (540×620)"), "Large (540×620)")
+        self.assertEqual(tr("紧凑 (360×480)"), "Compact (360×480)")
 
     def test_fallback_untranslated(self):
         set_language(LANG_VI)

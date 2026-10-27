@@ -60,7 +60,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(tr('白龙桌宠设置'));self.resize(590,680)
         self.setStyleSheet(editor_stylesheet(FONT_CSS)+
             f'QPushButton{{border:0;border-radius:7px;padding:6px 10px;}}'
-            f'QTabWidget::pane{{border:0;background:{PANEL};}}QTabBar::tab{{background:{SELECTED};color:{MUTED};border:0;border-radius:6px;padding:7px 10px;margin:2px;}}'
+            f'QTabWidget::pane{{border:0;background:{PANEL};}}QTabBar::tab{{background:{SELECTED};color:{MUTED};border:0;border-radius:6px;padding:7px 8px;margin:2px;}}'
             f'QTabBar::tab:selected{{background:{SURFACE};color:{INK};}}'
             f'QScrollBar:vertical{{background:{SELECTED};width:12px;margin:0;border:0;border-radius:6px;}}'
             f'QScrollBar::handle:vertical{{background:{ACCENT};border:2px solid {SELECTED};border-radius:6px;min-height:42px;}}'
@@ -131,6 +131,9 @@ class SettingsDialog(QDialog):
         self.mode=SlidingSegments([(tr('自动'),'auto'),(tr('胶囊'),'mini'),(tr('极简'),'minimal')])
         appearance.addRow(tr('卡片显示模式'),self.mode);self.fields['bubble_mode']=self.mode;self.field_tabs['bubble_mode']=0;self.field_titles['bubble_mode']=tr('卡片显示模式')
         self.mode.currentIndexChanged.connect(lambda:self.edited('bubble_mode'))
+        self.panel_size_control=SlidingSegments([(tr('标准 (480×580)'),'standard'),(tr('适中 (440×540)'),'medium'),(tr('大号 (540×620)'),'large'),(tr('紧凑 (360×480)'),'compact')])
+        appearance.addRow(tr('任务面板尺寸'),self.panel_size_control);self.fields['panel_size']=self.panel_size_control;self.field_tabs['panel_size']=0;self.field_titles['panel_size']=tr('任务面板尺寸')
+        self.panel_size_control.currentIndexChanged.connect(lambda:self.edited('panel_size'))
         from quick_actions import ACTIONS
         self.shortcut=QComboBox()
         for key,title,icon in ACTIONS:self.shortcut.addItem(tr(title),key)
