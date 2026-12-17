@@ -1,0 +1,25 @@
+﻿# Local runtime, IDE & OS files
+BailongEnhanced/
+.vscode/
+*.lnk
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Build outputs, binaries, virtual environments, media & logs
+.venv/
+.build/
+dist/
+build/
+release/
+__pycache__/
+*.py[cod]
+*.exe
+*.mp4
+*.mov
+*.log
+*.jsonl
+*.sqlite*
+err.txt
+out.txt
