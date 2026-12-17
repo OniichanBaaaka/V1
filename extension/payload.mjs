@@ -2,8 +2,8 @@ import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {installRenderer} from './renderer.mjs';
 export async function buildInjection(root){
-  const [html,css,skin,settings,contours,animation,avatar,artwork,icon]=await Promise.all([
-    'index.html','style.css','extension/wallpaper.css','image-settings.js','assets/contours.js','animation.js','assets/avatar.jpg','assets/artwork.jpg','assets/codex-pink.png'
+  const [html,css,skin,syncSettings,settings,contours,animation,avatar,artwork,icon]=await Promise.all([
+    'index.html','style.css','extension/wallpaper.css','sync-settings.js','image-settings.js','assets/contours.js','animation.js','assets/avatar.jpg','assets/artwork.jpg','assets/codex-pink.png'
   ].map(name=>readFile(join(root,name))));
   const payload={
     html:html.toString().replace(/<!doctype[^>]*>/ig,'').replace(/<html[^>]*>|<\/html>/ig,'')
@@ -15,6 +15,6 @@ export async function buildInjection(root){
       icon:'data:image/png;base64,'+icon.toString('base64')
     }};
   // Bind animation globals to the temporary iframe so removing it stops its work.
-  const mount=`function(window){const document=window.document,location=window.location,performance=window.performance,indexedDB=window.indexedDB,Image=window.Image,Path2D=window.Path2D,URL=window.URL,module=undefined;const requestAnimationFrame=window.requestAnimationFrame.bind(window),cancelAnimationFrame=window.cancelAnimationFrame.bind(window);\n${settings}\n${contours}\n${animation}\n}`;
+  const mount=`function(window){const document=window.document,location=window.location,performance=window.performance,indexedDB=window.indexedDB,Image=window.Image,Path2D=window.Path2D,URL=window.URL,module=undefined;const requestAnimationFrame=window.requestAnimationFrame.bind(window),cancelAnimationFrame=window.cancelAnimationFrame.bind(window);\n${syncSettings}\n${settings}\n${contours}\n${animation}\n}`;
   return `(${installRenderer.toString()})(${JSON.stringify(payload)},${mount})`;
 }

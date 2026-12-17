@@ -42,19 +42,17 @@ namespace CodexStartup {
         [DllImport("kernel32.dll", SetLastError = true)]
         public static extern bool CloseHandle(IntPtr hObject);
 
-        [DllImport("user32.dll")]
-        public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, int dwExtraInfo);
 
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const uint WM_CLOSE = 0x0010;
         public const int SW_RESTORE = 9;
+        public const int SW_SHOW = 5;
 
         public static void BringWindowToFront(IntPtr hWnd) {
             if (hWnd == IntPtr.Zero) return;
             ShowWindow(hWnd, SW_RESTORE);
-            keybd_event(0x12, 0, 0, 0); // VK_MENU (Alt) down
+            ShowWindow(hWnd, SW_SHOW);
             SetForegroundWindow(hWnd);
-            keybd_event(0x12, 0, 2, 0); // VK_MENU (Alt) up
         }
     }
 
@@ -228,24 +226,57 @@ namespace CodexStartup {
         }
 
         private void BtnOpen_Click(object sender, EventArgs e) {
-            Program.RefreshAppStatus(appInfo);
+            btnOpen.Enabled = false;
+            btnRestart.Enabled = false;
+            btnCancel.Enabled = false;
+            lblStatus.ForeColor = Color.FromArgb(160, 230, 160);
+            lblStatus.Text = "Đang mở cửa sổ " + appInfo.DisplayName + "...";
+            Application.DoEvents();
+
+            Program.RefreshAppStatus(appInfo, projectDir);
 
             if (appInfo.ProcessIds.Count == 0) {
                 lblStatus.Text = "Ứng dụng đã đóng. Đang chuẩn bị khởi động hoạt ảnh...";
-                lblStatus.ForeColor = Color.FromArgb(160, 230, 160);
                 this.DialogResult = DialogResult.OK;
                 this.Close();
                 return;
             }
 
+            // 1. Chỉ đưa cửa sổ hiện có lên trước NẾU đang thực sự hiển thị
             if (appInfo.HasVisibleWindow && appInfo.MainWindowHandle != IntPtr.Zero) {
                 NativeMethods.BringWindowToFront(appInfo.MainWindowHandle);
-                this.DialogResult = DialogResult.Ignore; // Đã kích hoạt xong, thoát launcher
-                this.Close();
             } else {
-                lblStatus.ForeColor = Color.FromArgb(240, 180, 140);
-                lblStatus.Text = "Ứng dụng đang chạy ngầm trong khay hệ thống và không có cửa sổ để đưa lên trước.\r\nVui lòng mở từ khay hệ thống hoặc bấm \"Đóng và khởi động lại\".";
+                // 2. Nếu đang chạy ngầm trong khay/đã đóng tab, kích hoạt sạch qua protocol để Electron tự phục hồi
+                try {
+                    ProcessStartInfo psiProto = new ProcessStartInfo {
+                        FileName = "codex://",
+                        UseShellExecute = true
+                    };
+                    Process.Start(psiProto);
+                } catch {
+                    try {
+                        ProcessStartInfo psiProto = new ProcessStartInfo {
+                            FileName = "chatgpt:",
+                            UseShellExecute = true
+                        };
+                        Process.Start(psiProto);
+                    } catch {}
+                }
             }
+
+            // 3. Đợi tối đa 600ms để cửa sổ bung lên và đảm bảo đưa lên trước nếu đã hiển thị
+            for (int i = 0; i < 5; i++) {
+                Thread.Sleep(120);
+                Program.RefreshAppStatus(appInfo, projectDir);
+                if (appInfo.HasVisibleWindow && appInfo.MainWindowHandle != IntPtr.Zero) {
+                    NativeMethods.BringWindowToFront(appInfo.MainWindowHandle);
+                    break;
+                }
+            }
+
+            // Đã kích hoạt xong, đóng launcher an toàn
+            this.DialogResult = DialogResult.Ignore;
+            this.Close();
         }
 
         private void BtnRestart_Click(object sender, EventArgs e) {
@@ -277,8 +308,18 @@ namespace CodexStartup {
             bool isNewInstance = false;
             try {
                 singleInstanceMutex = new Mutex(true, "Global\\CodexStartupAnimationLauncher_Mutex", out isNewInstance);
+            } catch (AbandonedMutexException) {
+                isNewInstance = true;
             } catch {
                 isNewInstance = true;
+            }
+
+            if (!isNewInstance) {
+                try {
+                    if (singleInstanceMutex != null && singleInstanceMutex.WaitOne(1500, false)) {
+                        isNewInstance = true;
+                    }
+                } catch {}
             }
 
             if (!isNewInstance) {
@@ -306,10 +347,21 @@ namespace CodexStartup {
 
                 // 1. Phân tích tham số dòng lệnh tùy chọn
                 string customExe = null;
+                bool isRestartArg = false;
+                bool fromPetArg = false;
                 for (int i = 0; i < args.Length; i++) {
                     if (args[i] == "--executable" && i + 1 < args.Length) {
                         customExe = args[i + 1];
                     }
+                    if (args[i] == "--restart" || args[i] == "--force") {
+                        isRestartArg = true;
+                    }
+                    if (args[i] == "--from-desktop-pet") {
+                        fromPetArg = true;
+                    }
+                }
+                if (Environment.GetEnvironmentVariable("CODEX_LAUNCHED_FROM_PET") == "1") {
+                    fromPetArg = true;
                 }
 
                 // 2. Tìm đường dẫn thực thi của ứng dụng chính thức
@@ -327,22 +379,56 @@ namespace CodexStartup {
                 // 3. Kiểm tra xem ứng dụng chính thức có đang chạy hay không
                 RunningAppInfo appInfo = DetectRunningApp(targetExe, projectDir);
 
+                bool forceRestart = isRestartArg;
+
                 if (appInfo.ProcessIds.Count > 0) {
-                    // Ứng dụng ĐANG CHẠY: Hiển thị hộp thoại tùy chỉnh đẹp mắt thay vì cưỡng chế tắt
-                    Application.EnableVisualStyles();
-                    Application.SetCompatibleTextRenderingDefault(false);
+                    if (forceRestart) {
+                        // Người dùng hoặc Desktop Pet yêu cầu khởi động lại: đóng an toàn và dọn dẹp
+                        KillRunningApp(appInfo);
+                        Thread.Sleep(300);
+                    } else if (fromPetArg) {
+                        // Khi gọi từ Desktop Pet:
+                        // Nếu cửa sổ đang thực sự hiển thị trên màn hình: đưa lên trước
+                        if (appInfo.HasVisibleWindow && appInfo.MainWindowHandle != IntPtr.Zero) {
+                            NativeMethods.BringWindowToFront(appInfo.MainWindowHandle);
+                            return;
+                        } else {
+                            // Ứng dụng chỉ đang chạy ngầm trong khay hệ thống (không có cửa sổ mở):
+                            // Tự động đóng phiên ngầm để mở hoạt ảnh khởi động mới
+                            KillRunningApp(appInfo);
+                            Thread.Sleep(300);
+                            forceRestart = true;
+                        }
+                    } else {
+                        // Khởi chạy thủ công từ Windows (bấm đúp Codex.exe / bat / vbs):
+                        if (appInfo.HasVisibleWindow && appInfo.MainWindowHandle != IntPtr.Zero) {
+                            Application.EnableVisualStyles();
+                            Application.SetCompatibleTextRenderingDefault(false);
 
-                    RunningAppDialog dlg = new RunningAppDialog(appInfo, projectDir);
-                    DialogResult res = dlg.ShowDialog();
+                            RunningAppDialog dlg = new RunningAppDialog(appInfo, projectDir);
+                            DialogResult res = dlg.ShowDialog();
 
-                    if (res != DialogResult.OK) {
-                        // Người dùng chọn "Hủy" hoặc "Mở cửa sổ đang chạy": kết thúc launcher an toàn
-                        return;
+                            if (res == DialogResult.Ignore || res == DialogResult.Cancel) {
+                                return;
+                            }
+                            if (res == DialogResult.OK) {
+                                forceRestart = true;
+                            }
+                        } else {
+                            // Ứng dụng chỉ chạy ngầm trong khay hệ thống: không cần làm phiền bằng hộp thoại,
+                            // đóng phiên ngầm và khởi động ngay phiên mới cùng hoạt ảnh
+                            KillRunningApp(appInfo);
+                            Thread.Sleep(300);
+                            forceRestart = true;
+                        }
                     }
                 }
 
                 // 4. Khởi chạy phiên ứng dụng mới cùng hoạt ảnh
-                LaunchCodexWithAnimation(scriptPath, projectDir, targetExe);
+                LaunchCodexWithAnimation(scriptPath, projectDir, targetExe, args, forceRestart);
+
+                // 5. Khởi chạy Bạch Long Desktop Pet mượt mà nếu bật liên kết
+                LaunchDesktopPetIfEnabled(projectDir, args);
 
             } catch (Exception ex) {
                 MessageBox.Show("Lỗi: " + ex.Message, "Codex Startup", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -354,69 +440,88 @@ namespace CodexStartup {
             }
         }
 
+        private static void LaunchDesktopPetIfEnabled(string projectDir, string[] args) {
+            foreach (string arg in args) {
+                if (arg == "--from-desktop-pet") return;
+            }
+            if (Environment.GetEnvironmentVariable("CODEX_LAUNCHED_FROM_PET") == "1") return;
+
+            try {
+                string syncPath = Path.Combine(projectDir, "sync-settings.json");
+                if (!File.Exists(syncPath)) {
+                    string altPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "sync-settings.json");
+                    if (File.Exists(altPath)) syncPath = altPath;
+                }
+                if (!File.Exists(syncPath)) return;
+
+                string json = File.ReadAllText(syncPath, Encoding.UTF8);
+                if (!json.Contains("\"syncDesktopPet\": true") && !json.Contains("\"syncDesktopPet\":true")) {
+                    return;
+                }
+
+                // Kiểm tra xem Bạch Long Desktop Pet có đang chạy hay không
+                bool isRunning = false;
+                foreach (Process p in Process.GetProcesses()) {
+                    try {
+                        string name = p.ProcessName.ToLowerInvariant();
+                        if (name.Contains("bailongenhanced") || name.Contains("pythonw")) {
+                            isRunning = true;
+                            break;
+                        }
+                    } catch {}
+                }
+                if (isRunning) return;
+
+                string[] candidates = new string[] {
+                    Path.GetFullPath(Path.Combine(projectDir, "..\\codex-bailong-desktop-pet\\Khởi Động Bạch Long.vbs")),
+                    Path.GetFullPath(Path.Combine(projectDir, "..\\codex-bailong-desktop-pet\\Khoi Dong Bach Long.vbs")),
+                    Path.GetFullPath(Path.Combine(projectDir, "..\\codex-bailong-desktop-pet\\Khoi Dong Bach Long.bat")),
+                    Path.GetFullPath(Path.Combine(projectDir, "..\\BailongEnhanced\\Khởi Động Bạch Long.vbs")),
+                };
+
+                string petScript = null;
+                foreach (string c in candidates) {
+                    if (File.Exists(c)) { petScript = c; break; }
+                }
+                if (string.IsNullOrEmpty(petScript)) return;
+
+                ThreadPool.QueueUserWorkItem(state => {
+                    try {
+                        Thread.Sleep(1600);
+                        string workingDir = Path.GetDirectoryName(petScript);
+                        ProcessStartInfo psiPet = new ProcessStartInfo();
+                        psiPet.WorkingDirectory = workingDir;
+                        psiPet.UseShellExecute = false;
+                        psiPet.CreateNoWindow = true;
+                        psiPet.EnvironmentVariables["CODEX_LAUNCHED_FROM_ANIMATION"] = "1";
+
+                        if (petScript.EndsWith(".vbs", StringComparison.OrdinalIgnoreCase)) {
+                            psiPet.FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "wscript.exe");
+                            psiPet.Arguments = "\"" + petScript + "\" --from-startup-animation";
+                        } else {
+                            psiPet.FileName = "cmd.exe";
+                            psiPet.Arguments = "/c \"" + petScript + "\" --from-startup-animation";
+                        }
+                        Process.Start(psiPet);
+                    } catch {}
+                });
+            } catch {}
+        }
+
         public static string FindOfficialExecutable(string customPath) {
             if (!string.IsNullOrEmpty(customPath) && File.Exists(customPath)) {
                 return Path.GetFullPath(customPath);
             }
 
-            // 1. Kiểm tra WindowsApps (gói MSIX / Microsoft Store)
-            try {
-                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string packagesDir = Path.Combine(localApp, "Packages");
-                if (Directory.Exists(packagesDir)) {
-                    foreach (string pkg in Directory.GetDirectories(packagesDir, "*OpenAI.Codex*")) {
-                        // Tìm đường dẫn thực thi trong WindowsApps
-                    }
-                }
-
-                // Chạy lệnh PowerShell nhanh để lấy InstallLocation chính xác
-                ProcessStartInfo psi = new ProcessStartInfo {
-                    FileName = "powershell",
-                    Arguments = "-NoProfile -Command \"(Get-AppxPackage *OpenAI.Codex*).InstallLocation\"",
-                    CreateNoWindow = true,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true
-                };
-                using (Process p = Process.Start(psi)) {
-                    string loc = p.StandardOutput.ReadToEnd().Trim();
-                    p.WaitForExit(5000);
-                    if (!string.IsNullOrEmpty(loc) && Directory.Exists(loc)) {
-                        string appDir = Directory.Exists(Path.Combine(loc, "app")) ? Path.Combine(loc, "app") : loc;
-                        string localPrograms = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs\\Codex");
-                        try {
-                            if (!Directory.Exists(localPrograms)) {
-                                ProcessStartInfo psiLink = new ProcessStartInfo {
-                                    FileName = "cmd.exe",
-                                    Arguments = "/c mklink /J \"" + localPrograms + "\" \"" + appDir + "\"",
-                                    CreateNoWindow = true,
-                                    UseShellExecute = false
-                                };
-                                using (Process pLink = Process.Start(psiLink)) {
-                                    pLink.WaitForExit(1000);
-                                }
-                            }
-                            string candidate = Path.Combine(localPrograms, "ChatGPT.exe");
-                            if (File.Exists(candidate)) return Path.GetFullPath(candidate);
-                        } catch {}
-
-                        string[] subpaths = new string[] {
-                            "app\\ChatGPT.exe", "app\\Codex.exe", "ChatGPT.exe", "Codex.exe"
-                        };
-                        foreach (string sub in subpaths) {
-                            string cand = Path.Combine(loc, sub);
-                            if (File.Exists(cand)) return Path.GetFullPath(cand);
-                        }
-                    }
-                }
-            } catch {}
-
-            // 2. Kiểm tra các thư mục chuẩn trên máy
+            // 1. Kiểm tra nhanh các thư mục chuẩn trên máy (0ms, không tốn CPU)
             string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
             string progFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
             string progFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string localPrograms = Path.Combine(localAppData, "Programs\\Codex");
 
             string[] candidates = new string[] {
-                Path.Combine(localAppData, "Programs\\Codex\\Codex.exe"),
+                Path.Combine(localPrograms, "ChatGPT.exe"),
+                Path.Combine(localPrograms, "Codex.exe"),
                 Path.Combine(localAppData, "Programs\\ChatGPT\\ChatGPT.exe"),
                 Path.Combine(localAppData, "OpenAI\\Codex\\Codex.exe"),
                 Path.Combine(progFiles, "OpenAI\\Codex\\Codex.exe"),
@@ -428,7 +533,87 @@ namespace CodexStartup {
                 if (File.Exists(c)) return Path.GetFullPath(c);
             }
 
+            // 2. Kiểm tra các tiến trình ChatGPT / Codex đang chạy thực tế trên máy
+            try {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                foreach (string name in new string[] { "ChatGPT", "Codex" }) {
+                    foreach (Process proc in Process.GetProcessesByName(name)) {
+                        string p = GetProcessPathSafe(proc);
+                        if (!string.IsNullOrEmpty(p) && File.Exists(p)) {
+                            if (string.IsNullOrEmpty(baseDir) || !p.StartsWith(baseDir, StringComparison.OrdinalIgnoreCase)) {
+                                if (p.EndsWith("ChatGPT.exe", StringComparison.OrdinalIgnoreCase) || p.EndsWith("Codex.exe", StringComparison.OrdinalIgnoreCase)) {
+                                    if (p.ToLowerInvariant().Contains("windowsapps")) {
+                                        EnsureJunction(Path.GetDirectoryName(p), localPrograms);
+                                        foreach (string exeName in new string[] { "ChatGPT.exe", "Codex.exe" }) {
+                                            string cand = Path.Combine(localPrograms, exeName);
+                                            if (File.Exists(cand)) return Path.GetFullPath(cand);
+                                        }
+                                    }
+                                    return Path.GetFullPath(p);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch {}
+
+            // 3. Quét gói WindowsApps (OpenAI.Codex) từ Microsoft Store (xử lý an toàn khi có nhiều gói phụ)
+            try {
+                ProcessStartInfo psi = new ProcessStartInfo {
+                    FileName = "powershell",
+                    Arguments = "-NoProfile -Command \"Get-AppxPackage *OpenAI* | ForEach-Object { $l = $_.InstallLocation; if ($l) { foreach ($s in @('app\\ChatGPT.exe', 'app\\Codex.exe', 'ChatGPT.exe', 'Codex.exe')) { $p = Join-Path $l $s; if (Test-Path -LiteralPath $p) { $p; break } } } } | Select-Object -First 1\"",
+                    CreateNoWindow = true,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true
+                };
+                using (Process p = Process.Start(psi)) {
+                    string foundExe = p.StandardOutput.ReadToEnd().Trim();
+                    p.WaitForExit(5000);
+                    if (!string.IsNullOrEmpty(foundExe) && File.Exists(foundExe)) {
+                        string appDir = Path.GetDirectoryName(foundExe);
+                        EnsureJunction(appDir, localPrograms);
+
+                        foreach (string name in new string[] { "ChatGPT.exe", "Codex.exe" }) {
+                            string candidate = Path.Combine(localPrograms, name);
+                            if (File.Exists(candidate)) return Path.GetFullPath(candidate);
+                        }
+
+                        return Path.GetFullPath(foundExe);
+                    }
+                }
+            } catch {}
+
             return null;
+        }
+
+        private static void EnsureJunction(string targetDir, string junctionPath) {
+            try {
+                bool validJunction = false;
+                foreach (string name in new string[] { "ChatGPT.exe", "Codex.exe" }) {
+                    if (File.Exists(Path.Combine(junctionPath, name))) { validJunction = true; break; }
+                }
+                if (!validJunction) {
+                    try {
+                        ProcessStartInfo psiRm = new ProcessStartInfo {
+                            FileName = "cmd.exe",
+                            Arguments = "/c rmdir \"" + junctionPath + "\"",
+                            CreateNoWindow = true,
+                            UseShellExecute = false
+                        };
+                        using (Process pRm = Process.Start(psiRm)) { pRm.WaitForExit(500); }
+                    } catch {}
+
+                    ProcessStartInfo psiLink = new ProcessStartInfo {
+                        FileName = "cmd.exe",
+                        Arguments = "/c mklink /J \"" + junctionPath + "\" \"" + targetDir + "\"",
+                        CreateNoWindow = true,
+                        UseShellExecute = false
+                    };
+                    using (Process pLink = Process.Start(psiLink)) {
+                        pLink.WaitForExit(1000);
+                    }
+                }
+            } catch {}
         }
 
         public static RunningAppInfo DetectRunningApp(string officialExePath, string projectDir) {
@@ -490,28 +675,35 @@ namespace CodexStartup {
 
             if (matchedPids.Count == 0) return;
 
-            // Tìm cửa sổ hiển thị thực tế của các tiến trình đó bằng EnumWindows
+            // Tìm cửa sổ của các tiến trình đó bằng EnumWindows
             IntPtr foundHwnd = IntPtr.Zero;
             string foundTitle = string.Empty;
+            bool foundVisible = false;
 
             NativeMethods.EnumWindows((hWnd, lParam) => {
                 uint pid;
                 NativeMethods.GetWindowThreadProcessId(hWnd, out pid);
-                if (matchedPids.Contains((int)pid) && NativeMethods.IsWindowVisible(hWnd)) {
+                if (matchedPids.Contains((int)pid)) {
                     StringBuilder sb = new StringBuilder(256);
                     NativeMethods.GetWindowText(hWnd, sb, 256);
                     string title = sb.ToString().Trim();
                     if (!string.IsNullOrEmpty(title) && title != "Default IME" && title != "MSCTFIME UI") {
-                        foundHwnd = hWnd;
-                        foundTitle = title;
-                        return false; // Dừng duyệt khi đã tìm thấy cửa sổ chính
+                        bool vis = NativeMethods.IsWindowVisible(hWnd);
+                        if (!foundVisible || vis) {
+                            foundHwnd = hWnd;
+                            foundTitle = title;
+                            foundVisible = vis;
+                        }
+                        if (vis) {
+                            return false; // Đã tìm thấy cửa sổ đang hiển thị, dừng duyệt
+                        }
                     }
                 }
                 return true;
             }, IntPtr.Zero);
 
             if (foundHwnd != IntPtr.Zero) {
-                info.HasVisibleWindow = true;
+                info.HasVisibleWindow = foundVisible;
                 info.MainWindowHandle = foundHwnd;
                 info.WindowTitle = foundTitle;
             }
@@ -617,7 +809,7 @@ namespace CodexStartup {
             return "node";
         }
 
-        private static void LaunchCodexWithAnimation(string scriptPath, string projectDir, string targetExe) {
+        private static void LaunchCodexWithAnimation(string scriptPath, string projectDir, string targetExe, string[] args, bool forceRestart = false) {
             // Giải phóng mutex trước khi bàn giao quyền khởi chạy
             if (singleInstanceMutex != null) {
                 try {
@@ -629,9 +821,22 @@ namespace CodexStartup {
 
             string nodeExe = FindNodeExecutable();
 
+            string extraArgs = "";
+            bool isRestart = forceRestart;
+            if (args != null) {
+                foreach (string a in args) {
+                    string clean = (a ?? string.Empty).Trim('"', ' ', '\'');
+                    if (string.Equals(clean, "--from-desktop-pet", StringComparison.OrdinalIgnoreCase)) extraArgs += " --from-desktop-pet";
+                    if (string.Equals(clean, "--restart", StringComparison.OrdinalIgnoreCase) || string.Equals(clean, "--force", StringComparison.OrdinalIgnoreCase)) isRestart = true;
+                }
+            }
+
+            // Chỉ truyền --force khi người dùng bấm rõ ràng "Đóng và khởi động lại" (--restart) hoặc khởi động lại phiên ngầm
+            string forceFlag = isRestart ? " --force" : "";
+
             ProcessStartInfo psi = new ProcessStartInfo {
                 FileName = nodeExe,
-                Arguments = "\"" + scriptPath + "\" --executable \"" + targetExe + "\" --force",
+                Arguments = "\"" + scriptPath + "\" --executable \"" + targetExe + "\"" + forceFlag + extraArgs,
                 WorkingDirectory = projectDir,
                 CreateNoWindow = true,
                 UseShellExecute = false

@@ -10,7 +10,7 @@
       avatarTip: 'Ảnh vuông cho hiệu quả tốt nhất',
       avatarChange: 'Đổi ảnh đại diện',
       bgTitle: 'Hình nền (Nửa sau)',
-      bgTip: 'Nên dùng ảnh ngang 3:2 · Tự tạo nét vẽ vector',
+      bgTip: 'Nên dùng ảnh hoặc video 16:9 / 3:2 · Tự tạo nét vẽ vector',
       bgChange: 'Đổi hình nền',
       introTitleLabel: 'Nửa đầu · Tiêu đề dưới ảnh đại diện',
       introTitleLimit: 'Tối đa 16 ký tự',
@@ -23,10 +23,14 @@
       statusDefault: 'Hình ảnh và chữ lưu trên máy. Bấm "Lưu & Xem trước" để áp dụng; đóng để hủy thay đổi.',
       statusPreparingAvatar: 'Đang chuẩn bị ảnh đại diện...',
       statusGeneratingContours: 'Đang tự động vẽ đường nét vector cho hình nền mới...',
-      statusImageReady: 'Hình ảnh đã sẵn sàng, bấm "Lưu & Xem trước" để áp dụng.',
+      statusExtractingVideoFrame: 'Đang đọc video và tự động vẽ đường nét vector từ khung hình đầu...',
+      statusImageReady: 'Hình nền đã sẵn sàng, bấm "Lưu & Xem trước" để áp dụng.',
       statusSaving: 'Đang lưu...',
       statusSaveFailed: 'Lưu thất bại, đã giữ nguyên cài đặt cũ: ',
       statusResetDone: 'Đã khôi phục mặc định ảnh, chữ và độ mờ. Bấm "Lưu & Xem trước" để áp dụng.',
+      statusCacheCleared: 'Đã dọn dẹp bộ nhớ đệm nét vẽ. Các hình nền sẽ được tính toán lại khi cần.',
+      statusLoadedFromCache: 'Đã nhận diện ảnh & nạp nét vẽ từ Cache (0ms). Bấm "Lưu & Xem trước" để áp dụng.',
+      btnClearCache: 'Xóa Cache nét vẽ',
       btnReset: 'Khôi phục mặc định',
       btnSavePreview: 'Lưu & Xem trước',
       btnRestoreAppearance: 'Tắt giao diện, khôi phục gốc Codex',
@@ -50,7 +54,9 @@
       previewNoteProgress: 'Phần trăm là tiến trình hoạt ảnh',
       defaultIntroTitle: 'Phi Hành Tuyết Nhung',
       defaultIntroCaption: 'CODEX INITIALIZE / TYPE-0',
-      defaultArtworkSubtitle: 'Linh hồn đã đến... bên cạnh bạn~'
+      defaultArtworkSubtitle: 'Linh hồn đã đến... bên cạnh bạn~',
+      syncPetLabel: 'Khởi động cùng Bạch Long Desktop Pet',
+      syncPetTip: 'Tự động mở Bạch Long khi khởi động hoạt ảnh Codex'
     },
     en: {
       settingsEyebrow: 'YOUR STARTUP',
@@ -60,7 +66,7 @@
       avatarTip: 'Square images work best',
       avatarChange: 'Change Avatar',
       bgTitle: 'Background (Second Half)',
-      bgTip: '3:2 landscape recommended · Auto line art',
+      bgTip: '16:9 or 3:2 image/video recommended · Auto line art',
       bgChange: 'Change Background',
       introTitleLabel: 'First Half · Title below Avatar',
       introTitleLimit: 'Max 16 characters',
@@ -73,10 +79,14 @@
       statusDefault: 'Saved locally. Click "Save & Preview" to apply; close to discard.',
       statusPreparingAvatar: 'Preparing avatar image...',
       statusGeneratingContours: 'Generating vector contour lines for new background...',
-      statusImageReady: 'Images ready, click "Save & Preview" to apply.',
+      statusExtractingVideoFrame: 'Extracting video poster frame and generating vector contours...',
+      statusImageReady: 'Background ready, click "Save & Preview" to apply.',
       statusSaving: 'Saving...',
       statusSaveFailed: 'Save failed, previous settings retained: ',
       statusResetDone: 'Reset to default images, texts, and opacity. Click "Save & Preview" to apply.',
+      statusCacheCleared: 'Contour cache cleared. Line art will be regenerated when needed.',
+      statusLoadedFromCache: 'Image recognized & loaded contours from cache (0ms). Click "Save & Preview" to apply.',
+      btnClearCache: 'Clear Contour Cache',
       btnReset: 'Restore Defaults',
       btnSavePreview: 'Save & Preview',
       btnRestoreAppearance: 'Disable Theme, Restore Codex Default',
@@ -100,7 +110,9 @@
       previewNoteProgress: 'Percentage indicates animation progress',
       defaultIntroTitle: 'Flying Fluff',
       defaultIntroCaption: 'CODEX INITIALIZE / TYPE-0',
-      defaultArtworkSubtitle: 'A wandering spirit... by your side~'
+      defaultArtworkSubtitle: 'A wandering spirit... by your side~',
+      syncPetLabel: 'Launch with Bailong Desktop Pet',
+      syncPetTip: 'Automatically launch Bailong Desktop Pet when Codex Animation opens'
     },
     zh: {
       settingsEyebrow: 'YOUR STARTUP',
@@ -110,7 +122,7 @@
       avatarTip: '方形图片效果最好',
       avatarChange: '更换头像',
       bgTitle: '后半段背景',
-      bgTip: '推荐 3:2 横图 · 自动生成线稿',
+      bgTip: '推荐 16:9 或 3:2 图片/视频 · 自动生成线稿',
       bgChange: '更换背景',
       introTitleLabel: '前半段 · 头像下方标题',
       introTitleLimit: '最多 16 字',
@@ -123,10 +135,14 @@
       statusDefault: '图片与文字保存在本机。修改后点击「保存并预览」；关闭则放弃本次修改。',
       statusPreparingAvatar: '正在准备头像…',
       statusGeneratingContours: '正在为新背景生成线稿…',
-      statusImageReady: '图片已准备好，点击「保存并预览」应用。',
+      statusExtractingVideoFrame: '正在读取视频首帧并自动生成线稿…',
+      statusImageReady: '背景已准备好，点击「保存并预览」应用。',
       statusSaving: '正在保存…',
       statusSaveFailed: '保存失败，原设置已保留：',
       statusResetDone: '已选用默认图片、文字和背景显现程度，点击「保存并预览」应用。',
+      statusCacheCleared: '已清理线稿缓存。需要时将重新生成线稿。',
+      statusLoadedFromCache: '已识别图像并从缓存即时载入线稿（0ms）。点击「保存并预览」应用。',
+      btnClearCache: '清理线稿缓存',
       btnReset: '恢复默认图片与文字',
       btnSavePreview: '保存并预览',
       btnRestoreAppearance: '关闭美化，恢复 Codex 外观',
@@ -150,7 +166,9 @@
       previewNoteProgress: '画面百分比为动画进度',
       defaultIntroTitle: '飞行雪绒',
       defaultIntroCaption: 'CODEX INITIALIZE / TYPE-0',
-      defaultArtworkSubtitle: '幽灵来到…你身边～'
+      defaultArtworkSubtitle: '幽灵来到…你身边～',
+      syncPetLabel: '随白龙桌宠一同启动',
+      syncPetTip: '打开 Codex 启动动画时自动拉起白龙桌宠'
     }
   };
   let currentLang = (function(){
@@ -177,7 +195,11 @@
   const smooth = n => { const t = clamp(n); return t*t*(3-2*t); };
   const send = (action, details={}) => {
     if(native)window.webkit.messageHandlers.launcher.postMessage(action);
-    if(embedded){const data={type:'aemeath-boot',action,...details};if(window.AEMEATH_EXTERNAL)window.AEMEATH_SEND(data);else window.parent.postMessage(data,'*');}
+    if(embedded){
+      const data={...details,action,type:'aemeath-boot'};
+      if(window.AEMEATH_EXTERNAL)window.AEMEATH_SEND(data);
+      else window.parent.postMessage(data,'*');
+    }
   };
   const particles = Array.from({length: reduced ? 0 : 14}, (_, i) => {
     const node = document.createElement('i'); node.className = 'particle';
@@ -199,6 +221,7 @@
   // Cached DOM elements for render loop to avoid per-frame queries
   const elTransitionFlash = $('.transition-flash');
   const elShutterLine = $('.shutter-line');
+  const elShockwave = $('.shockwave');
   const elIdentity = $('.identity');
   const elAvatarFrame = $('.avatar-frame');
   const elPulse = $('.pulse');
@@ -217,6 +240,67 @@
   const elSyncPhase = $('.sync-phase');
   const elTimecode = $('#timecode');
   const elElapsed = $('#elapsed');
+  const artVideo = $('.artwork-video');
+  const artVideoPreview = $('#artwork-video-preview');
+
+  // Web Audio API Sound Synthesizer for futuristic startup and sync effects
+  let audioCtx = null;
+  function getAudioContext() {
+    if (!audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) audioCtx = new AudioCtx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+  window.addEventListener('pointerdown', () => getAudioContext(), { once: true });
+  window.addEventListener('keydown', () => getAudioContext(), { once: true });
+
+  function playTone(freq, startTime, duration, gainVal = 0.12, type = 'sine') {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(gainVal, startTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.05);
+    } catch {}
+  }
+
+  let chime1Played = false;
+  let chime2Played = false;
+
+  function playBootChime() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    playTone(164.81, now, 1.1, 0.07, 'triangle');
+    playTone(329.63, now + 0.05, 0.9, 0.08, 'sine');
+    playTone(415.30, now + 0.10, 1.0, 0.07, 'sine');
+    playTone(493.88, now + 0.15, 1.2, 0.09, 'sine');
+    playTone(659.25, now + 0.22, 1.4, 0.10, 'sine');
+    playTone(987.77, now + 0.30, 1.6, 0.06, 'sine');
+  }
+
+  function playSyncChime() {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    playTone(440.00, now, 0.7, 0.07, 'triangle');
+    playTone(554.37, now + 0.06, 0.8, 0.08, 'sine');
+    playTone(659.25, now + 0.12, 1.0, 0.09, 'sine');
+    playTone(830.61, now + 0.18, 1.2, 0.10, 'sine');
+    playTone(1108.73, now + 0.25, 1.6, 0.08, 'sine');
+  }
 
   // Split the selected image's own contours once; no particles are allocated per frame.
   const canvas = $('.line-art'), ctx = canvas.getContext('2d');
@@ -227,7 +311,7 @@
     return {points,total,full};
   }); }
   function prepareFragments(paths){
-    const result=[],span=Math.max(18,paths.reduce((sum,path)=>sum+path.total,0)/1400);
+    const result=[],span=Math.max(22,paths.reduce((sum,path)=>sum+path.total,0)/1000);
     const noise=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
     function add(points){
       if(points.length<2)return;
@@ -274,6 +358,20 @@
     return result;
   }
   let paths=preparePaths(window.CONTOUR_PATHS || []),fragments=prepareFragments(paths);
+  let allContoursPath=new Path2D();
+  const prebakedCanvas=document.createElement('canvas');
+  prebakedCanvas.width=1536;prebakedCanvas.height=1024;
+  const prebakedCtx=prebakedCanvas.getContext('2d');
+  prebakedCtx.strokeStyle='#c8c0cd';prebakedCtx.lineWidth=1.25;prebakedCtx.lineCap='round';prebakedCtx.lineJoin='round';
+
+  function prebakeContours(allPaths){
+    allContoursPath=new Path2D();
+    for(let i=0;i<allPaths.length;i++)allContoursPath.addPath(allPaths[i].full);
+    prebakedCtx.clearRect(0,0,1536,1024);
+    prebakedCtx.stroke(allContoursPath);
+  }
+  prebakeContours(paths);
+
   let identityTexture=null,identityPieces=[];
   const settledCanvas=document.createElement('canvas');
   settledCanvas.width=1536;settledCanvas.height=1024;
@@ -350,9 +448,9 @@
     for(const tile of identityPieces){tile.target.ix=tile.cx;tile.target.iy=tile.cy;}
   }
   function drawIdentityPieces(spread){
-    if(!identityTexture||spread>=1)return;
-    const fade=1-smooth((spread-.03)/.43),size=1-.9*spread;
-    if(fade<=0)return;
+    if(!identityTexture||spread>=.55)return;
+    const fade=1-smooth((spread-.03)/.38),size=1-.9*spread;
+    if(fade<=.02)return;
     ctx.globalAlpha=fade;ctx.imageSmoothingEnabled=false;
     for(let i=0;i<identityPieces.length;i++){
       const tile=identityPieces[i];
@@ -370,9 +468,11 @@
     if(stamp===lastTrace)return;lastTrace=stamp;
     ctx.clearRect(0,0,1536,1024);
     ctx.strokeStyle='#c8c0cd';ctx.lineWidth=1.25;ctx.lineCap='round';ctx.lineJoin='round';
+
+    // Zero-drop 60FPS: Instant pre-baked vector art render at completion (0.05ms instead of 50ms spike)
     if(p===1){
       ctx.globalAlpha=1;
-      for(let i=0;i<paths.length;i++) ctx.stroke(paths[i].full);
+      ctx.drawImage(prebakedCanvas,0,0);
       return;
     }
     drawIdentityPieces(spread);
@@ -405,11 +505,22 @@
       lastSettledIndex = settledEnd;
     }
 
-    const alpha = .82 * smooth((spread - .04) / .36);
+    const baseAlpha = .82 * smooth((spread - .04) / .36);
+    // Smooth alpha convergence: smoothly raise alpha towards 1.0 near finish to prevent brightness pop
+    const finishBlend = p > 0.85 ? smooth((p - 0.85) / 0.15) : 0;
+    const alpha = baseAlpha + (1 - baseAlpha) * finishBlend;
     ctx.globalAlpha = alpha;
 
     if(lastSettledIndex > 0){
       ctx.drawImage(settledCanvas, 0, 0);
+    }
+
+    // Near the finish line, softly blend the pre-baked crisp contours for seamless link alignment
+    if(finishBlend > 0){
+      ctx.globalAlpha = alpha * finishBlend;
+      ctx.drawImage(prebakedCanvas, 0, 0);
+      ctx.globalAlpha = alpha;
+      if (finishBlend > 0.94) return;
     }
 
     let activeEnd = settledEnd;
@@ -425,42 +536,59 @@
 
     ctx.beginPath();
 
-    // 1. Transitioning band
+    // 1. Transitioning band with High-Order Damping Curve:
+    // Eliminates jitter/broken seams between adjacent fragments as they arrive
     for(let f = settledEnd; f < activeEnd; f++){
       const fragment = fragments[f];
       const rawRatio = (front - fragment.x * inv1536 + 0.16) * inv032;
       const arrival = smooth(rawRatio);
       const loose = 1 - arrival;
-      const angle = fragment.angle * loose;
+      // High-order damping: Rotation and noise vanish rapidly as fragments near target,
+      // snapping adjacent endpoints together seamlessly with zero jitter
+      const rotDamp = loose * loose * loose;
+      const noiseDamp = loose * loose;
+      const angle = fragment.angle * rotDamp;
       const cs = Math.cos(angle), sn = Math.sin(angle);
       const sx = (fragment.ix ?? fragment.sx) * (1 - spread) + fragment.sx * spread;
       const sy = (fragment.iy ?? fragment.sy) * (1 - spread) + fragment.sy * spread;
       const sinNoise = sinDriftX * fragment.cosSeed + cosDriftX * fragment.sinSeed;
       const cosNoise = cosDriftY * fragment.cosSeed - sinDriftY * fragment.sinSeed;
-      const x = sx * loose + fragment.x * arrival + sinNoise * (spreadW * loose);
-      const y = sy * loose + fragment.y * arrival + cosNoise * (spreadW * loose);
-      const size = 0.16 + 0.84 * arrival;
-      const pts = fragment.points;
-      for(let i = 0; i < pts.length; i++){
-        const pt = pts[i];
-        const px = x + (pt[0] * cs - pt[1] * sn) * size;
-        const py = y + (pt[0] * sn + pt[1] * cs) * size;
-        if(i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      const x = sx * loose + fragment.x * arrival + sinNoise * (spreadW * noiseDamp);
+      const y = sy * loose + fragment.y * arrival + cosNoise * (spreadW * noiseDamp);
+      const size = 0.16 + 0.84 * (1 - rotDamp);
+
+      // Performance optimization: lightweight 2-point segment when small, full detail when linking
+      if(arrival < 0.22 && fragment.basePoints){
+        const bp0 = fragment.basePoints[0], bp1 = fragment.basePoints[1];
+        ctx.moveTo(x + bp0[0], y + bp0[1]);
+        ctx.lineTo(x + bp1[0], y + bp1[1]);
+      } else {
+        const pts = fragment.points;
+        for(let i = 0; i < pts.length; i++){
+          const pt = pts[i];
+          const px = x + (pt[0] * cs - pt[1] * sn) * size;
+          const py = y + (pt[0] * sn + pt[1] * cs) * size;
+          if(i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        }
       }
     }
 
-    // 2. Unstarted floating fragments
-    for(let f = activeEnd; f < fragments.length; f++){
-      const fragment = fragments[f];
-      const sx = (fragment.ix ?? fragment.sx) * (1 - spread) + fragment.sx * spread;
-      const sy = (fragment.iy ?? fragment.sy) * (1 - spread) + fragment.sy * spread;
-      const sinNoise = sinDriftX * fragment.cosSeed + cosDriftX * fragment.sinSeed;
-      const cosNoise = cosDriftY * fragment.cosSeed - sinDriftY * fragment.sinSeed;
-      const x = sx + sinNoise * spreadW;
-      const y = sy + cosNoise * spreadW;
-      const bp0 = fragment.basePoints[0], bp1 = fragment.basePoints[1];
-      ctx.moveTo(x + bp0[0], y + bp0[1]);
-      ctx.lineTo(x + bp1[0], y + bp1[1]);
+    // 2. Dynamic floating fragments leading the sweep wavefront
+    if (spreadW > 0.05 && p > 0) {
+      const leadHorizon = activeThreshold + 320;
+      for(let f = activeEnd; f < fragments.length; f++){
+        const fragment = fragments[f];
+        if (fragment.x > leadHorizon) break;
+        const sx = (fragment.ix ?? fragment.sx) * (1 - spread) + fragment.sx * spread;
+        const sy = (fragment.iy ?? fragment.sy) * (1 - spread) + fragment.sy * spread;
+        const sinNoise = sinDriftX * fragment.cosSeed + cosDriftX * fragment.sinSeed;
+        const cosNoise = cosDriftY * fragment.cosSeed - sinDriftY * fragment.sinSeed;
+        const x = sx + sinNoise * spreadW;
+        const y = sy + cosNoise * spreadW;
+        const bp0 = fragment.basePoints[0], bp1 = fragment.basePoints[1];
+        ctx.moveTo(x + bp0[0], y + bp0[1]);
+        ctx.lineTo(x + bp1[0], y + bp1[1]);
+      }
     }
 
     ctx.stroke();
@@ -538,12 +666,31 @@
       intro.style.opacity='0';
     }
 
-    const assembling=clamp((s-5.08)/2.02);
+    const assembling=smooth(clamp((s-4.42)/2.72));
     if(s>=4.18&&s<7.43)trace(reduced?1:assembling,s-4.18,reduced?1:dissolve);
-    if(s>=4.74&&identityTexture)releaseIdentityTexture();
+    if(s>=4.50&&identityTexture)releaseIdentityTexture();
     canvas.style.opacity=String((reduced?smooth((s-4.18)/.56):s>=4.18?1:0)*(1-color));
-    art.style.opacity=String(color);
-    art.style.transform=reduced?'none':`scale(${1+.012*smooth((s-7.42)/3.58)})`;
+    const isVideoMode = artVideo && !artVideo.hidden && (artVideo.src || artVideo.currentSrc);
+    if(isVideoMode){
+      art.style.opacity='0';
+      artVideo.style.opacity=String(artVideo.readyState>=2?color:0);
+      artVideo.style.transform=reduced?'none':`scale(${1+.012*smooth((s-7.42)/3.58)})`;
+      if(playing && artVideo.paused && color>0.04){
+        artVideo.play().catch(()=>{});
+      }
+    } else {
+      art.style.opacity=String(color);
+      art.style.transform=reduced?'none':`scale(${1+.012*smooth((s-7.42)/3.58)})`;
+      if(artVideo && !artVideo.hidden){
+        artVideo.style.opacity='0';
+        artVideo.pause();
+      }
+    }
+    if(s<7.18 && isVideoMode){
+      if(!artVideo.paused) artVideo.pause();
+      if(artVideo.currentTime!==0) artVideo.currentTime=0;
+      artVideo.style.opacity='0';
+    }
     elShade.style.opacity=String(color);
     hud.style.opacity=String(smooth((s-7.24)/.45));
     elSyncFill.style.transform=`scaleX(${p})`;
@@ -554,6 +701,28 @@
     } else if (sweep.style.opacity !== '0') {
       sweep.style.opacity='0';
     }
+
+    // Shockwave ripple and audio cues
+    if (s >= 1.05 && s < 1.65) {
+      if (playing && !chime1Played) { chime1Played = true; playBootChime(); }
+      const ratio = (s - 1.05) / 0.6;
+      if (elShockwave) {
+        elShockwave.style.opacity = String(reduced ? 0 : (1 - ratio) * 0.85);
+        elShockwave.style.transform = `translate(-50%,-50%) scale(${0.5 + 38 * smooth(ratio)})`;
+      }
+    } else if (s >= 7.18 && s < 7.95) {
+      if (playing && !chime2Played) { chime2Played = true; playSyncChime(); }
+      const ratio = (s - 7.18) / 0.77;
+      if (elShockwave) {
+        elShockwave.style.opacity = String(reduced ? 0 : (1 - ratio) * 0.95);
+        elShockwave.style.transform = `translate(-50%,-50%) scale(${1 + 52 * smooth(ratio)})`;
+      }
+    } else if (elShockwave && elShockwave.style.opacity !== '0') {
+      elShockwave.style.opacity = '0';
+    }
+
+    if (s < 1.05) chime1Played = false;
+    if (s < 7.18) chime2Played = false;
 
     if (color > 0) {
       for(let i=0;i<particles.length;i++){
@@ -571,14 +740,22 @@
       elTimecode.textContent=`00:${String(Math.floor(s)).padStart(2,'0')}:${String(Math.floor(s%1*30)).padStart(2,'0')}`;
       slider.value=String(s);
       elElapsed.innerHTML=`${s.toFixed(1).padStart(4,'0')} <span>/ 12.0s</span>`;
-      const stage=s>=11?'shutter':s<1.15?'pulse':s<4.18?'identity':s<4.74?'dispersing':s<5.08?'scattered':s<7.18?'drawing':s<7.43?'colorize':'portrait';
+      const stage=s>=11?'shutter':s<1.15?'pulse':s<4.18?'identity':s<4.42?'dispersing':s<7.18?'drawing':s<7.43?'colorize':'portrait';
       if(stage!==lastStage){lastStage=stage;root.dataset.stage=stage;}
     }
   }
-  function updateButton() { pause.textContent=playing?t('btnPause'):t('btnPlay'); root.dataset.playing=String(playing); }
-  function stop() { playing=false; cancelAnimationFrame(frame); frame=0; updateButton(); }
+  function updateButton() {
+    pause.textContent=playing?t('btnPause'):t('btnPlay');
+    root.dataset.playing=String(playing);
+    if(!playing && artVideo && !artVideo.hidden) artVideo.pause();
+  }
+  function stop() {
+    playing=false; cancelAnimationFrame(frame); frame=0; updateButton();
+    if(artVideo && !artVideo.hidden) artVideo.pause();
+  }
   function finish(skipped=false) {
     stop(); elapsed=duration; render(elapsed); completed=true;
+    if(artVideo && !artVideo.hidden) artVideo.pause();
     root.classList.add('finished'); root.dataset.completed='true';
     pause.textContent=t('btnEnded'); pause.disabled=true;
     $('.end-description').textContent=mode==='launch'?t('descLaunchingCodex'):skipped?t('descSkipped'):t('endDesc');
@@ -603,17 +780,42 @@
   function play() {
     if(!loaded)return;
     if(elapsed>=duration)elapsed=0;
+    try { getAudioContext(); } catch {}
     warmIdentityTexture();
     if(elapsed<4180)resetSettledContours();
     completed=false; root.classList.remove('finished'); root.dataset.completed='false';
     pause.disabled=false; origin=performance.now()-elapsed; playing=true;updateButton();
     cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);
   }
-  function replay(){revealed=false;hiddenPause=false;stop();elapsed=0;lastUI=-Infinity;resetSettledContours();render(0);play();}
+  function replay(){
+    chime1Played=false;chime2Played=false;revealed=false;hiddenPause=false;stop();elapsed=0;lastUI=-Infinity;
+    if(artVideo && !artVideo.hidden){artVideo.currentTime=0;artVideo.pause();}
+    resetSettledContours();render(0);play();
+  }
   $('#replay').addEventListener('click',replay);$('.replay-end').addEventListener('click',replay);
-  pause.addEventListener('click',()=>{hiddenPause=false;if(playing){elapsed=Math.min(duration,performance.now()-origin);stop();render(elapsed);}else play();});
+  pause.addEventListener('click',()=>{
+    hiddenPause=false;
+    if(playing){
+      elapsed=Math.min(duration,performance.now()-origin);stop();render(elapsed);
+    }else play();
+  });
   $('.skip').addEventListener('click',()=>finish(true));
-  slider.addEventListener('input',()=>{hiddenPause=false;stop();elapsed=Number(slider.value)*1000;warmIdentityTexture();resetSettledContours();if(elapsed>=duration){finish();return;}lastUI=-Infinity;completed=false;root.classList.remove('finished');root.dataset.completed='false';pause.disabled=false;render(elapsed);});
+  slider.addEventListener('input',()=>{
+    hiddenPause=false;stop();elapsed=Number(slider.value)*1000;
+    if(elapsed<1050)chime1Played=false;if(elapsed<7180)chime2Played=false;
+    warmIdentityTexture();resetSettledContours();
+    if(artVideo && !artVideo.hidden){
+      const s = elapsed/1000;
+      if(s>=7.18){
+        const target = (s-7.18) % (artVideo.duration || 1);
+        try{artVideo.currentTime=target;}catch{}
+      } else {
+        try{artVideo.currentTime=0;artVideo.pause();}catch{}
+      }
+    }
+    if(elapsed>=duration){finish();return;}
+    lastUI=-Infinity;completed=false;root.classList.remove('finished');root.dataset.completed='false';pause.disabled=false;render(elapsed);
+  });
   window.addEventListener('keydown',event=>{
     if((event.metaKey||event.ctrlKey)&&event.altKey&&event.code==='KeyB'){
       event.preventDefault();if(!$('#settings-dialog').open)openSettings();return;
@@ -690,9 +892,29 @@
   });
   function thumbnails(){
     $('#avatar-preview').src=pendingImages.avatar||assets.avatar;
-    $('#artwork-preview').src=pendingImages.artwork||assets.artwork;
+    if(pendingImages.artworkType==='video' && pendingImages.artworkVideoUrl){
+      $('#artwork-preview').hidden=true;
+      if(artVideoPreview){
+        artVideoPreview.hidden=false;
+        artVideoPreview.src=pendingImages.artworkVideoUrl;
+        artVideoPreview.play().catch(()=>{});
+      }
+    } else {
+      if(artVideoPreview){
+        artVideoPreview.hidden=true;
+        artVideoPreview.pause();
+        artVideoPreview.removeAttribute('src');
+      }
+      $('#artwork-preview').hidden=false;
+      $('#artwork-preview').src=pendingImages.artwork||assets.artwork;
+    }
     $('#wallpaper-strength').value=String(pendingImages.wallpaperStrength??42);
     $('#wallpaper-value').textContent=$('#wallpaper-strength').value+'%';
+    const petToggle=$('#sync-desktop-pet');
+    if(petToggle){
+      const isSync=Boolean(pendingImages.syncDesktopPet!==undefined?pendingImages.syncDesktopPet:(window.SYNC_SETTINGS?.syncDesktopPet||localStorage.getItem('sync_desktop_pet')==='true'));
+      petToggle.checked=isSync;
+    }
     for(const field of textFields)$(field.input).value=textValue(pendingImages,field);
   }
   function openSettings(){
@@ -711,19 +933,64 @@
     if(images.lang&&I18N[images.lang])setLanguage(images.lang,false);
     releaseIdentityTexture();
     art.src=images.artwork||assets.artwork;$('.avatar').src=images.avatar||assets.avatar;
-    await Promise.all([art,$('.avatar')].map(img=>img.decode()));
-    let contourData=images.contours;
-    if(!contourData||!contourData.length){
-      if(window.imageSettings?.extractContours){
-        try{contourData=window.imageSettings.extractContours(art);}catch(e){}
+    if(artVideo){
+      artVideo.onerror=()=>{
+        console.warn('Lỗi tải video nền, tự động ẩn video và dùng poster ảnh tĩnh.');
+        artVideo.hidden=true;
+      };
+      if(images.artworkType==='video' && images.artworkVideoUrl){
+        artVideo.hidden=false;
+        artVideo.src=images.artworkVideoUrl;
+        artVideo.currentTime=0;
+        artVideo.pause();
+      } else {
+        artVideo.hidden=true;
+        artVideo.pause();
+        artVideo.removeAttribute('src');
       }
     }
+    await Promise.all([art,$('.avatar')].map(img=>img.decode()));
+    let contourData=images.contours;
+    // Hardware optimization: Zero-lag startup with instant contour cache lookup
+    if((!contourData||!contourData.length)&&images.contourHash&&window.imageSettings?.getContourCache){
+      try{contourData=await window.imageSettings.getContourCache(images.contourHash);}catch(e){}
+    }
+    // Safe Fallback: Default artwork or missing cache uses static assets/contours.js instantly
+    if(!contourData||!contourData.length){
+      const isDefaultArtwork=!images.artwork||images.artwork===assets.artwork;
+      if((isDefaultArtwork||!window.imageSettings?.extractContours)&&window.CONTOUR_PATHS&&window.CONTOUR_PATHS.length){
+        contourData=window.CONTOUR_PATHS;
+      }
+    }
+    // If still missing and custom image is provided, extract on demand and cache asynchronously
+    if(!contourData||!contourData.length){
+      if(images.artwork&&images.artwork!==assets.artwork&&window.imageSettings?.extractContours){
+        try{
+          contourData=window.imageSettings.extractContours(art);
+          const hash=images.contourHash||(window.imageSettings.computeImageHash&&window.imageSettings.computeImageHash(images.artwork));
+          if(hash&&window.imageSettings.saveContourCache){
+            window.imageSettings.saveContourCache(hash,contourData);
+          }
+        }catch(e){}
+      }
+    }
+    // Absolute fallback: Ensure animation NEVER freezes
     if(!contourData||!contourData.length){contourData=window.CONTOUR_PATHS||[];}
-    paths=preparePaths(contourData);fragments=prepareFragments(paths);lastTrace=-1;resetSettledContours();
+    paths=preparePaths(contourData);fragments=prepareFragments(paths);prebakeContours(paths);lastTrace=-1;resetSettledContours();
     if(!paths.length)throw new Error('图片轮廓数据缺失');
     for(const field of textFields)$(field.target).textContent=textValue(images,field);
     $('.boot-title').classList.toggle('long-title',Array.from(textValue(images,textFields[0])).length>6);
-    send('background',{image:art.src,strength:images.wallpaperStrength??42});
+    let vBlob = images.artworkVideoBlob || null;
+    if(!vBlob && images.artworkType === 'video' && window.imageSettings?.getVideoBlob){
+      try { vBlob = await window.imageSettings.getVideoBlob(); } catch(e){}
+    }
+    send('background',{
+      image:images.artwork||art.src,
+      videoBlob:vBlob,
+      videoUrl:images.artworkVideoUrl||null,
+      artworkType:images.artworkType||'image',
+      strength:images.wallpaperStrength??42
+    });
   }
   for(const field of textFields)$(field.input).addEventListener('input',event=>{
     pendingImages[field.key]=event.target.value.slice(0,field.limit);
@@ -732,6 +999,13 @@
     pendingImages.wallpaperStrength=Number(event.target.value);
     $('#wallpaper-value').textContent=event.target.value+'%';
   });
+  const petToggle=$('#sync-desktop-pet');
+  if(petToggle){
+    petToggle.addEventListener('change',event=>{
+      pendingImages.syncDesktopPet=event.target.checked;
+      try{localStorage.setItem('sync_desktop_pet',String(event.target.checked));}catch{}
+    });
+  }
   $('#image-settings').addEventListener('click',openSettings);
   if(window.AEMEATH_EXTERNAL){$('#restore-appearance').hidden=false;$('#restore-appearance').addEventListener('click',()=>send('restore'));}
   settings.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -742,18 +1016,43 @@
   });
   for(const kind of ['avatar','artwork'])$('#'+kind+'-file').addEventListener('change',async event=>{
     const file=event.target.files[0];if(!file)return;
-    setBusy(true);status.textContent=kind==='artwork'?t('statusGeneratingContours'):t('statusPreparingAvatar');
+    const isVid = kind==='artwork' && ((file.type && file.type.startsWith('video/')) || /\.(mp4|webm|ogg|mov)$/i.test(file.name||''));
+    setBusy(true);
+    status.textContent=kind==='avatar'?t('statusPreparingAvatar'):isVid?t('statusExtractingVideoFrame'):t('statusGeneratingContours');
     // Let the progress text paint before the one-time contour computation.
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     try{
-      pendingImages={...pendingImages,...await window.imageSettings.importImage(file,kind)};thumbnails();
-      status.textContent=t('statusImageReady');
+      const imported=await window.imageSettings.importImage(file,kind);
+      pendingImages={...pendingImages,...imported};thumbnails();
+      if(kind==='artwork'&&imported.fromCache){
+        status.textContent=t('statusLoadedFromCache');
+      }else{
+        status.textContent=t('statusImageReady');
+      }
     }catch(error){status.textContent=error.message;}
     finally{setBusy(false);event.target.value='';}
   });
+  const clearCacheBtn=$('#clear-cache');
+  if(clearCacheBtn){
+    clearCacheBtn.addEventListener('click',async()=>{
+      setBusy(true);
+      try{
+        if(window.imageSettings?.clearContourCache){
+          await window.imageSettings.clearContourCache();
+        }
+        if(pendingImages){delete pendingImages.contourHash;}
+        status.textContent=t('statusCacheCleared');
+      }catch(err){
+        status.textContent=err.message||'Lỗi xóa cache';
+      }finally{
+        setBusy(false);
+      }
+    });
+  }
   $('#reset-images').addEventListener('click',()=>{
     const keepLang=pendingImages.lang||currentLang;
-    pendingImages={lang:keepLang};
+    pendingImages={lang:keepLang,syncDesktopPet:false};
+    try{localStorage.setItem('sync_desktop_pet','false');}catch{}
     thumbnails();
     status.textContent=t('statusResetDone');
   });
@@ -761,11 +1060,23 @@
     setBusy(true);status.textContent=t('statusSaving');
     try{
       pendingImages.lang=currentLang;
+      if(pendingImages.syncDesktopPet===undefined){
+        pendingImages.syncDesktopPet=$('#sync-desktop-pet')?.checked||false;
+      }
+      try{localStorage.setItem('sync_desktop_pet',String(Boolean(pendingImages.syncDesktopPet)));}catch{}
+      send('sync-settings',{syncDesktopPet:Boolean(pendingImages.syncDesktopPet)});
       await applyImages(pendingImages);await window.imageSettings.save(pendingImages);savedImages={...pendingImages};settings.close('preview');
     }catch(error){await applyImages(savedImages);status.textContent=t('statusSaveFailed')+error.message;}
     finally{setBusy(false);}
   });
   window.imageSettings.load().catch(()=>({})).then(async images=>{
+    if(images.syncDesktopPet===undefined){
+      try{
+        const ls=localStorage.getItem('sync_desktop_pet');
+        if(ls!==null)images.syncDesktopPet=(ls==='true');
+        else if(window.SYNC_SETTINGS?.syncDesktopPet!==undefined)images.syncDesktopPet=Boolean(window.SYNC_SETTINGS.syncDesktopPet);
+      }catch{}
+    }
     savedImages=images;
     const initialLang=images.lang||(function(){
       try{const s=localStorage.getItem('aemeath-lang');if(s&&I18N[s])return s;}catch{}

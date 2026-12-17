@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="google" content="notranslate">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>爱弥斯 · 12 秒启动动画</title>
   <link rel="icon" type="image/x-icon" href="assets/codex-pink.ico">
   <link rel="icon" type="image/png" sizes="256x256" href="assets/codex-pink.png">
   <link rel="stylesheet" href="style.css">
   <script src="assets/contours.js" defer></script>
+  <script src="sync-settings.js" defer></script>
   <script src="image-settings.js" defer></script>
   <script src="animation.js" defer></script>
 </head>
@@ -26,10 +27,12 @@
       </div>
       <div class="scene" aria-hidden="true">
         <img class="artwork" src="assets/artwork.jpg" alt="" decoding="async" fetchpriority="high">
+        <video class="artwork-video" muted loop playsinline preload="auto" hidden></video>
         <canvas class="line-art" width="1536" height="1024"></canvas>
         <div class="shade"></div>
         <div class="scanlines"></div>
         <div class="light-sweep"></div>
+        <div class="shockwave"></div>
         <div class="particles"></div>
         <div class="hud">
           <div class="corner top-left"></div><div class="corner top-right"></div>
@@ -79,7 +82,7 @@
         <p class="settings-description" data-i18n="settingsDescription">Tùy chỉnh 2 hình ảnh và văn bản bên dưới, để trống để ẩn chữ.</p>
         <div class="image-choices">
           <label class="image-choice"><img id="avatar-preview" src="assets/avatar.jpg" alt="Avatar"><span data-i18n="avatarTitle">Ảnh đại diện (Nửa đầu)</span><small data-i18n="avatarTip">Ảnh vuông cho hiệu quả tốt nhất</small><span class="choose-label" data-i18n="avatarChange">Đổi ảnh đại diện</span><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Đổi ảnh đại diện" data-i18n-aria="avatarChange"></label>
-          <label class="image-choice"><img id="artwork-preview" src="assets/artwork.jpg" alt="Artwork"><span data-i18n="bgTitle">Hình nền (Nửa sau)</span><small data-i18n="bgTip">Nên dùng ảnh ngang 3:2 · Tự tạo nét vẽ vector</small><span class="choose-label" data-i18n="bgChange">Đổi hình nền</span><input id="artwork-file" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Đổi hình nền" data-i18n-aria="bgChange"></label>
+          <label class="image-choice"><img id="artwork-preview" src="assets/artwork.jpg" alt="Artwork"><video id="artwork-video-preview" muted loop playsinline hidden></video><span data-i18n="bgTitle">Hình nền (Nửa sau)</span><small data-i18n="bgTip">Nên dùng ảnh hoặc video 16:9 / 3:2 · Tự tạo nét vẽ vector</small><span class="choose-label" data-i18n="bgChange">Đổi hình nền</span><input id="artwork-file" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm" aria-label="Đổi hình nền" data-i18n-aria="bgChange"></label>
         </div>
         <div class="text-settings">
           <label for="intro-title"><span data-i18n="introTitleLabel">Nửa đầu · Tiêu đề dưới ảnh đại diện</span><input id="intro-title" type="text" maxlength="16" autocomplete="off"><small data-i18n="introTitleLimit">Tối đa 16 ký tự</small></label>
@@ -87,8 +90,18 @@
           <label class="text-wide" for="artwork-subtitle"><span data-i18n="artworkSubtitleLabel">Nửa sau · Phụ đề dưới hình nền</span><input id="artwork-subtitle" type="text" maxlength="60" autocomplete="off"><small data-i18n="artworkSubtitleLimit">Tối đa 60 ký tự</small></label>
         </div>
         <label class="wallpaper-setting" for="wallpaper-strength"><span data-i18n="wallpaperStrengthLabel">Độ hiển thị hình nền Codex</span><output id="wallpaper-value">42%</output><input id="wallpaper-strength" type="range" min="0" max="75" step="1" value="42"><small data-i18n="wallpaperStrengthTip">Sau khi khởi động xong, hình nền tiếp tục phủ cửa sổ. 0% là tắt hình nền.</small></label>
+        <label class="toggle-setting" for="sync-desktop-pet">
+          <span class="toggle-switch">
+            <input id="sync-desktop-pet" type="checkbox">
+            <span class="toggle-slider"></span>
+          </span>
+          <span class="toggle-info">
+            <span class="toggle-title" data-i18n="syncPetLabel">Khởi động cùng Bạch Long Desktop Pet</span>
+            <small data-i18n="syncPetTip">Tự động khởi động Bạch Long khi mở hoạt ảnh Codex</small>
+          </span>
+        </label>
         <p id="settings-status" role="status" data-i18n="statusDefault">Hình ảnh và chữ lưu trên máy. Bấm "Lưu & Xem trước" để áp dụng; đóng để hủy thay đổi.</p>
-        <div class="settings-actions"><button id="reset-images" type="button" data-i18n="btnReset">Khôi phục mặc định</button><button id="preview-images" type="button" data-i18n="btnSavePreview">Lưu & Xem trước</button></div>
+        <div class="settings-actions"><button id="clear-cache" type="button" data-i18n="btnClearCache">Xóa Cache nét vẽ</button><button id="reset-images" type="button" data-i18n="btnReset">Khôi phục mặc định</button><button id="preview-images" type="button" data-i18n="btnSavePreview">Lưu & Xem trước</button></div>
         <button id="restore-appearance" type="button" hidden data-i18n="btnRestoreAppearance">Tắt giao diện, khôi phục gốc Codex</button>
       </dialog>
     </section>

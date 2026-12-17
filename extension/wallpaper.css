@@ -25,6 +25,103 @@ html[data-aemeath-skin] body{
   background-image:linear-gradient(rgb(var(--aemeath-base)/var(--aemeath-wash,.58)),rgb(var(--aemeath-base)/var(--aemeath-wash,.58))),var(--aemeath-wallpaper)!important;
   background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;
 }
-html[data-aemeath-skin] :is(#root,[data-app-shell-frame],[data-app-shell-page-surface=true]){background:transparent!important}
+html[data-aemeath-skin] #root{
+  position:relative!important;
+  z-index:1!important;
+  background:transparent!important;
+}
+html[data-aemeath-skin] :is(
+  #root,
+  [data-app-shell-frame],
+  [data-app-shell-page-surface=true],
+  main,
+  [class*="_MainContentSurface"],
+  [class*="_MainContentClip"],
+  [class*="_WorkspaceContent"],
+  [class*="_PageSurface"],
+  .bg-surface:not([role="menu"]):not([role="tooltip"]):not([data-radix-popper-content-wrapper] *):not([class*="bg-surface-elevated"]):not([data-overlay-owner]),
+  [class*="bg-surface"]:not([role="menu"]):not([role="tooltip"]):not([data-radix-popper-content-wrapper] *):not([class*="bg-surface-elevated"]):not([data-overlay-owner]):not([class*="_suggestionMenu_"]):not([data-above-composer-portal] *),
+  [class*="bg-token-main-surface"]:not([role="menu"]):not([role="tooltip"]):not([data-radix-popper-content-wrapper] *):not([class*="bg-surface-elevated"]):not([data-overlay-owner]):not([class*="_suggestionMenu_"]):not([data-above-composer-portal] *),
+  [class*="_Layout_"],
+  [class*="_PageSurfaceLayout_"]
+){
+  background-color:transparent!important;
+  background:transparent!important;
+}
 html[data-aemeath-skin] .app-shell-left-panel{background:rgb(var(--aemeath-base)/.18)!important}
-/* Menus, dialogs and floating panels keep their original opaque theme tokens. */
+#aemeath-wallpaper-video{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  object-fit:cover!important;
+  z-index:0!important;
+  pointer-events:none!important;
+}
+
+/* Bảng chọn Add / Suggestion Menu nổi, Dropdown Menus, Popovers, Tooltips và Hover Cards:
+   Hiệu ứng kính mờ (frosted glass) mức blur ~20% (8px) mờ nhẹ tự nhiên, giữ vị trí gốc chuẩn xác */
+html[data-aemeath-skin] :is(
+  [class*="_suggestionMenu_"],
+  [data-above-composer-portal] > *,
+  [data-radix-popper-content-wrapper] > *,
+  [data-radix-menu-content],
+  [data-radix-popover-content],
+  [data-radix-hover-card-content],
+  [data-radix-tooltip-content],
+  [role="menu"],
+  [role="tooltip"],
+  [data-overlay-owner],
+  .bg-surface-elevated-secondary,
+  .bg-surface-elevated,
+  .bg-codex-application-menu
+) {
+  background: rgb(var(--aemeath-base) / 0.62) !important;
+  background-color: rgb(var(--aemeath-base) / 0.62) !important;
+  background-image: none !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.40) !important;
+  isolation: isolate !important;
+}
+
+html[data-aemeath-skin] [data-mention-list-scroll-area] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+html[data-aemeath-skin] [class*="_suggestionMenu_"] div[class*="sticky"] {
+  background: rgb(var(--aemeath-base) / 0.78) !important;
+  background-color: rgb(var(--aemeath-base) / 0.78) !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+}
+
+html[data-aemeath-skin] [class*="_suggestionMenu_"] button[data-list-navigation-item="true"]:hover,
+html[data-aemeath-skin] [class*="_suggestionMenu_"] button[data-list-navigation-item="true"][aria-current="true"],
+html[data-aemeath-skin] [role="menu"] [role="menuitem"]:hover,
+html[data-aemeath-skin] [role="menu"] [role="menuitem"][data-highlighted],
+html[data-aemeath-skin] [data-radix-menu-content] [role="menuitem"]:hover,
+html[data-aemeath-skin] [data-radix-menu-content] [role="menuitem"][data-highlighted] {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Bảng Skip, Submit / Question & Input Request Card nổi: */
+html[data-aemeath-skin] [data-above-composer-portal] > * {
+  border-radius: var(--radius-2xl, 1.25rem) !important;
+  margin-bottom: 8px !important;
+}
+
+html[data-aemeath-skin] [data-above-composer-portal] > * :is(
+  [data-request-input-other-row],
+  [data-request-input-options-container]
+) {
+  background: transparent !important;
+  background-color: transparent !important;
+}
