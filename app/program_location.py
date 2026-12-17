@@ -29,7 +29,7 @@ def move_program(source,target,startup,progress=lambda text:None,wait_pid=None):
         env=dict(os.environ,BAILONG_DEPLOY_TOKEN=token,BAILONG_DEPLOY_RECEIPT=str(receipt))
         progress('正在确认新位置的窗口与本地服务…')
         process=subprocess.Popen([str(new)],cwd=new.parent,env=env,creationflags=0x08000000)
-        wait_ready(process,new,receipt,token,manifest['current'].split('-')[0]);receipt.unlink(missing_ok=True)
+        wait_ready(process,new,receipt,token,str(manifest['current']).split('-')[0]);receipt.unlink(missing_ok=True)
         register(new,new.parent/'白龙安装管理.exe',startup)
         plan['wait_pid']=wait_pid or os.getpid();plan['wait_created']=__import__('psutil').Process(plan['wait_pid']).create_time()
         atomic(target/'location-migration.json',plan)

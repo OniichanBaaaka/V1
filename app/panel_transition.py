@@ -33,6 +33,9 @@ def settle_visible(root):
 
 
 class TransitionCover(QWidget):
+    image: QPixmap | None
+    next_image: QPixmap | None
+    blend: float
     def __init__(self,parent):
         super().__init__(parent);self.image=None;self.next_image=None;self.blend=0.
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus);self.hide()
@@ -40,7 +43,9 @@ class TransitionCover(QWidget):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source);p.fillRect(self.rect(),Qt.GlobalColor.transparent)
         p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
-        t=self.parentWidget().size_transition
+        parent=self.parentWidget()
+        t=getattr(parent,'size_transition',None)
+        if t is None:return
         if t.canvas_morph:
             t.paint_morph(p);return
         if t.same_size_fade:
@@ -67,7 +72,8 @@ class NativeLanding(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus);self.hide()
     def prepare(self,rect):
-        top=bool(self.parentWidget().windowFlags()&Qt.WindowType.WindowStaysOnTopHint)
+        parent=self.parentWidget()
+        top=bool(parent.windowFlags()&Qt.WindowType.WindowStaysOnTopHint) if parent is not None else False
         if bool(self.windowFlags()&Qt.WindowType.WindowStaysOnTopHint)!=top:self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint,top)
         # Expose an empty, input-transparent surface during the animation.
         # A first show at the final resize may not be paintable synchronously.
@@ -178,7 +184,8 @@ class PanelTransition(QObject):
                     source=QRect(pixel_size(body.x(),ratio),pixel_size(body.y(),ratio),pixel_size(body.width(),ratio),pixel_size(body.height(),ratio))
                     self.cover.image=self.before.copy(source);self.cover.next_image=image.copy(source);self.cover.blend=0.
                     order=('status','chat','settings')
-                    self.page_direction=1 if order.index(b.panel_page)>order.index(self.start_page_state[0]) else -1
+                    start_page=self.start_page_state[0] if self.start_page_state else 'status'
+                    self.page_direction=1 if order.index(b.panel_page)>order.index(start_page) else -1
                     self.cover.setGeometry(body);self.cover.show();self.cover.raise_()
                     b.content.show()
                     if b.panel_page!='status':b._editor_positioned=True
@@ -246,6 +253,7 @@ class PanelTransition(QObject):
         b=self.bubble
         if self.running or not b.isVisible():return
         if not self.preparing:self.begin()
+        if self.start_rect is None:return
         self.preparing=False;self.closing=True;self.active=True;self.canvas_morph=True
         self.canvas_rect=QRect(self.start_rect);self.progress=0.;self.raw_progress=0.
         self.target_rect=QRect(self.start_rect.center().x(),self.start_rect.bottom(),1,1)
@@ -268,25 +276,30 @@ class PanelTransition(QObject):
         if self.same_size_fade:return QRect(self.target_rect)
         if self.morph and not self.closing:return self.morph.geometry(self.raw_progress).toAlignedRect()
         a,z=self.start_rect,self.target_rect;f=self.progress
+        if a is None or z is None:return QRect(self.bubble.geometry())
         return QRect(*[round(x+(y-x)*f) for x,y in zip((a.x(),a.y(),a.width(),a.height()),(z.x(),z.y(),z.width(),z.height()))])
     def paint_morph(self,p):
         if self.morph and not self.closing:
             self.morph.paint(p,self.raw_progress,self.canvas_rect);return
         f=self.progress;a=self.start_rect;z=self.target_rect;c=self.canvas_rect
+        if a is None or z is None or c is None:return
         blend=max(0.,min(1.,f))
         values=[x+(y-x)*f for x,y in zip((a.x(),a.y(),a.width(),a.height()),(z.x(),z.y(),z.width(),z.height()))]
         rect=QRectF(values[0]-c.x(),values[1]-c.y(),values[2],values[3])
         if self.closing:
             path=QPainterPath();path.addRoundedRect(rect,min(22,rect.height()/2),min(22,rect.height()/2));p.setClipPath(path)
             p.setOpacity(min(1.,(1-f)/.08));p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            p.drawPixmap(rect,self.before,QRectF(self.before.rect()));return
+            if self.before is not None:
+                p.drawPixmap(rect,self.before,QRectF(self.before.rect()))
+            return
         radius=(22 if self.start_island else 14)+((22 if self.bubble.is_island() else 14)-(22 if self.start_island else 14))*blend
         path=QPainterPath();path.addRoundedRect(rect,radius,radius);p.setClipPath(path)
         normal=(blend if self.start_island else 1-blend) if self.start_island or self.bubble.is_island() else 1.
         p.setOpacity(normal);p.fillRect(rect,QColor('#fcfafc'))
         for image,island,opacity in ((self.before,self.start_island,1-blend),(self.cover.image,self.bubble.is_island(),blend)):
+            if image is None:continue
             p.setOpacity(opacity);size=image.deviceIndependentSize()
-            if f>1. and image is self.cover.image:
+            if f>1. and self.cover.image is not None and image is self.cover.image:
                 # A slight squeeze, not cropped text/buttons at the rebound.
                 p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
                 p.drawPixmap(rect,image,QRectF(image.rect()));continue
@@ -295,8 +308,8 @@ class PanelTransition(QObject):
         p.setClipping(False);p.setOpacity(normal);p.setPen(QPen(QColor('#e0d9e6'),1));p.setBrush(Qt.BrushStyle.NoBrush);p.drawRoundedRect(rect.adjusted(.5,.5,-.5,-.5),radius,radius)
     def finish(self):
         b=self.bubble;closing=self.closing;same_size_fade=self.same_size_fade;self.closing=False
-        guarded=bool(not closing and (self.shrinking or QApplication.platformName()=='windows') and b.isVisible() and self.morph and self.morph.end.frame is not None)
-        if guarded:
+        guarded=bool(not closing and (self.shrinking or QApplication.platformName()=='windows') and b.isVisible() and self.morph and getattr(self.morph,'end',None) and self.morph.end.frame is not None)
+        if guarded and self.morph and getattr(self.morph,'end',None) and self.morph.end.frame is not None and self.target_rect is not None:
             # Publish on another native backing store BEFORE touching the
             # bubble's native geometry; disabling QWidget updates alone does
             # not cover the Windows compositor during a layered-window resize.
@@ -308,7 +321,9 @@ class PanelTransition(QObject):
         try:
             if closing:
                 deferred=self.deferred;self.active=False
-                b.hide();self.target_rect=QRect(self.start_rect);self.deferred=deferred
+                b.hide()
+                if self.start_rect is not None:self.target_rect=QRect(self.start_rect)
+                self.deferred=deferred
                 b._editing_flags(b.panel_page!='status')
             if self.target_rect is not None:
                 # Preserve the global snapshot origin during native events.

@@ -8,8 +8,10 @@ def run(destination):
     from desktop import DesktopPet
     from desktop_core import VERSION
     from PIL import Image
-    app=QApplication.instance() or QApplication([]);app.setQuitOnLastWindowClosed(False)
-    p=DesktopPet(monitor=False);p.notify=lambda *a:None;p.refresh_quota=lambda *a:None
+    app=QApplication.instance()
+    if not isinstance(app, QApplication):app=QApplication([])
+    app.setQuitOnLastWindowClosed(False)
+    p=DesktopPet(monitor=False);p.notify=lambda title='',text='':None;p.refresh_quota=lambda *a:None
     p.apply_settings(dict(wandering=False,random_actions=False,self_talk=False,video_fullscreen_yield=False,update_checks=False))
     p.show();p.open_settings();started=time.monotonic();stage=0;checks={};records=[];original_geometry=p.geometry();navigation=p.codex_navigation;last=None
     def record():
@@ -25,7 +27,7 @@ def run(destination):
         try:
             record();elapsed=time.monotonic()-started
             if elapsed>55:finish('timeout');return
-            if stage==0 and elapsed>1 and not p.bubble.size_transition.active:
+            if stage==0 and elapsed>1 and not p.bubble.size_transition.active and p.settings_dialog:
                 p.settings_dialog.tabs.setCurrentIndex(3)
                 p.bubble.grab().save(str(Path(destination).with_suffix('.png')))
                 checks['freshDefaultLight']=p.material_store.current=='light'

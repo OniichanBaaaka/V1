@@ -30,7 +30,7 @@ def reset_view(snapshot,error=False,now=None):
     if error and snapshot is not None and details.get('code')!='cache_write':
         eyebrow='上次安排 · 预计' if phase=='scheduled' else '上次公告记录'
     if details:
-        note={'timeout':'连接超时 · 保留旧值','certificate':'证书验证失败','cache_write':'最新公告 · 缓存未保存','schema':'公告格式变化','network':'网络连接失败 · 保留旧值','runtime_file':'联网组件缺失 · 请更新'}.get(details.get('code'),'公告服务暂不可用')
+        note={'timeout':'连接超时 · 保留旧值','certificate':'证书验证失败','cache_write':'最新公告 · 缓存未保存','schema':'公告格式变化','network':'网络连接失败 · 保留旧值','runtime_file':'联网组件缺失 · 请更新'}.get(str(details.get('code') or ''),'公告服务暂不可用')
     parts=[(value,unit)]+([(minutes,'分钟')] if minutes is not None else [])
     main=' '.join(number+(' '+label if label else '') for number,label in parts)
     description=title+'；'+eyebrow+' '+main+'；'+schedule_text(snapshot,now)

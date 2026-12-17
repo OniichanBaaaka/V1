@@ -35,13 +35,12 @@ class ShortcutTests(unittest.TestCase):
         self.pet.bubble.shortcut_button.click()
     def test_default_gpt_uses_browser_without_expanding_or_changing_size(self):
         b=self.pet.bubble;size=b.size()
-        with patch('desktop.QDesktopServices.openUrl',return_value=True) as opened:
+        with patch.object(self.pet,'open_startup_animation') as opened:
             b.shortcut_button.click()
-        self.assertEqual(opened.call_args.args[0].toString(),'https://chatgpt.com/')
+        opened.assert_called_once_with()
         self.assertTrue(b.is_island());self.assertEqual(b.size(),size)
-        self.assertEqual(b.shortcut_button.accessibleName(),'GPT 网页')
     def test_local_actions_dispatch_once_to_existing_entry_points(self):
-        for key,method in [('codex','open_assistant'),('chat','open_chat'),('settings','open_settings'),('report','open_report')]:
+        for key,method in [('codex','open_startup_animation'),('chat','open_chat'),('settings','open_settings'),('report','open_report')]:
             with self.subTest(key=key),patch.object(self.pet,method) as called:
                 self.click(key);called.assert_called_once_with()
     def test_refresh_shortcut_joins_existing_busy_and_result_animation(self):
@@ -51,9 +50,10 @@ class ShortcutTests(unittest.TestCase):
             b.shortcut_button.click();signal.emit.assert_called_once_with()
             b.finish_refresh(False);self.assertTrue(b.shortcut_button.isEnabled());self.assertFalse(b.shortcut_button.result)
     def test_settings_draft_validates_url_and_reloads_saved_choice(self):
+        self.pet.apply_settings(dict(capsule_action='codex'),save=False);settle(self.pet)
         self.pet.open_settings();settle(self.pet);s=self.pet.settings_dialog
         s.shortcut.setCurrentIndex(s.shortcut.findData('website'));s.website.setText('file:///C:/Windows/cmd.exe');s.apply()
-        self.assertEqual(self.pet.settings['capsule_action'],'chatgpt');self.assertIn('失败',s.status.text())
+        self.assertEqual(self.pet.settings['capsule_action'],'codex');self.assertIn('失败',s.status.text())
         s.website.setText('https://example.org/a?lang=zh');s.apply()
         self.assertFalse(s.draft.dirty);self.assertEqual(self.pet.settings['capsule_action'],'website')
         self.pet.bubble.return_to_status();settle(self.pet)
@@ -77,8 +77,8 @@ class StartupTests(unittest.TestCase):
     def test_url_and_old_configuration_fallbacks(self):
         for bad in ('javascript:alert(1)','file:///x','cmd.exe','https://name:pw@host','https://host:bad','https://host/\ncmd'):
             with self.subTest(bad=bad),self.assertRaises(ValueError):website_url(bad)
-        self.assertEqual(normalized({'capsule_action':'unknown'})['capsule_action'],'chatgpt')
-        self.assertEqual(normalized({'capsule_action':'website','capsule_website':'file:///x'})['capsule_action'],'chatgpt')
+        self.assertEqual(normalized({'capsule_action':'unknown'})['capsule_action'],'codex')
+        self.assertEqual(normalized({'capsule_action':'website','capsule_website':'file:///x'})['capsule_action'],'codex')
     def test_gate_does_not_relaunch_after_pet_quit_or_unknown_presence(self):
         gate=cs.LaunchGate();first={(10,123.)}
         self.assertTrue(gate.observe(first))

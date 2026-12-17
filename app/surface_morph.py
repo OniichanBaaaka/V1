@@ -59,9 +59,9 @@ class SurfaceState:
     icon:QPixmap
     island:bool
     satellites:list
-    frame:QPixmap=None
-    frame_origin:QPointF=None
-    screen_origin:QPointF=None
+    frame:QPixmap | None=None
+    frame_origin:QPointF | None=None
+    screen_origin:QPointF | None=None
     radius:float=PANEL_RADIUS
     page:str=''
     expanded:bool=False
@@ -220,7 +220,8 @@ class SharedPart:
             self.background_painter(p,target);p.restore();return
         source=QRectF(self.frames[0].rect())
         if self.backgrounds:
-            color=QColor(*[round(a+(z-a)*f) for a,z in zip(self.backgrounds[0].getRgb(),self.backgrounds[1].getRgb())])
+            bg0, bg1 = self.backgrounds[0], self.backgrounds[1]
+            color=QColor(round(bg0.red()+(bg1.red()-bg0.red())*f),round(bg0.green()+(bg1.green()-bg0.green())*f),round(bg0.blue()+(bg1.blue()-bg0.blue())*f),round(bg0.alpha()+(bg1.alpha()-bg0.alpha())*f))
             p.setPen(Qt.PenStyle.NoPen);p.setBrush(color)
             if self.corner:
                 path=QPainterPath();path.addRoundedRect(target,self.corner,self.corner);p.setClipPath(path,Qt.ClipOperation.IntersectClip);p.drawPath(path)
@@ -229,7 +230,9 @@ class SharedPart:
             self._draw(p,self.frames[0],target);p.restore();return
         if f>=1:
             self._draw(p,self.frames[1],target);p.restore();return
-        self.prepare(p.device().devicePixelRatioF());mixed,weighted=self.buffers[1]
+        self.prepare(p.device().devicePixelRatioF())
+        if not self.buffers:p.restore();return
+        mixed,weighted=self.buffers[1]
         local=QRectF(0,0,target.width(),target.height());weight=round((stage(f,.7,1.) if self.single else f)*255)
         weighted.fill(Qt.GlobalColor.transparent);q=QPainter(weighted);q.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         q.setOpacity((weight+1)/256);self._draw(q,self.frames[1],local);q.end()
@@ -304,6 +307,7 @@ class SurfaceMorph:
             a=self.start;p.drawPixmap(raster_offset(a.frame_origin,canvas.topLeft(),p.device().devicePixelRatioF(),a.screen_origin),a.frame);return
         if time>=.9 and self.end.frame is not None:
             self.prepare_landing(canvas,p.device().devicePixelRatioF())
+            if not self._landing:return
             f=stage(time,.9,1.);a,z=self._landing[1]
             # Premultiplied interpolation preserves alpha at translucent edges.
             # QWidget backing stores do not support every composition mode;
@@ -323,13 +327,13 @@ class SurfaceMorph:
         a,z=self.start,self.end;rect=self.geometry(time).translated(-canvas.x(),-canvas.y())
         f=container_progress(time);blend=stage(time,0.,.42)
         ca=QColor(ISLAND if a.island else SURFACE);cz=QColor(ISLAND if z.island else SURFACE)
-        color=QColor(*[round(x+(y-x)*blend) for x,y in zip(ca.getRgb(),cz.getRgb())])
+        color=QColor(round(ca.red()+(cz.red()-ca.red())*blend),round(ca.green()+(cz.green()-ca.green())*blend),round(ca.blue()+(cz.blue()-ca.blue())*blend),round(ca.alpha()+(cz.alpha()-ca.alpha())*blend))
         radius=a.radius+(z.radius-a.radius)*f
         # Match the live widget's inset fill/stroke, including antialiased alpha.
         # Filling the entire uninset rect left a brighter edge at handoff.
         inset=rect.adjusted(.5,.5,-.5,-.5)
         border_a=QColor('#494052' if a.island else '#e0d9e6');border_z=QColor('#494052' if z.island else '#e0d9e6')
-        border=QColor(*[round(x+(y-x)*blend) for x,y in zip(border_a.getRgb(),border_z.getRgb())])
+        border=QColor(round(border_a.red()+(border_z.red()-border_a.red())*blend),round(border_a.green()+(border_z.green()-border_a.green())*blend),round(border_a.blue()+(border_z.blue()-border_a.blue())*blend),round(border_a.alpha()+(border_z.alpha()-border_a.alpha())*blend))
         path=QPainterPath();path.addRoundedRect(inset,radius,radius)
         p.save();p.setPen(QPen(border,1));p.setBrush(color);p.drawRoundedRect(inset,radius,radius);p.setClipPath(path)
         outgoing,incoming=self.content_opacities(time)

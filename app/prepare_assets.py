@@ -17,7 +17,7 @@ for item in items:
         if existing['sourceSize']==stat.st_size and existing['sourceMtime']==stat.st_mtime_ns:continue
     with Image.open(path) as source:
         frames=[]
-        for i in range(source.n_frames):
+        for i in range(getattr(source, 'n_frames', 1)):
             source.seek(i);frames.append(source.convert('RGBA').resize((512,512),Image.Resampling.LANCZOS).tobytes())
     target.write_bytes(gzip.compress(b''.join(frames),compresslevel=1))
     meta.write_text(json.dumps({'sourceSize':stat.st_size,'sourceMtime':stat.st_mtime_ns,'frames':len(frames)}),encoding='utf-8')

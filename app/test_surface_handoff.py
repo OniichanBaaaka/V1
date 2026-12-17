@@ -80,7 +80,8 @@ class HandoffTests(unittest.TestCase):
                 error=max(errors);alpha=max(errors[3::4]);significant=sum(max(errors[i:i+4])>2 for i in range(0,len(errors),4))
                 if error>32 or alpha>1 or significant>8:
                     from pathlib import Path
-                    out=Path(__file__).resolve().parent.parent/'胶囊双向过渡修复'
+                    out=Path(__file__).resolve().parent.parent/'build/diagnostics'
+                    out.mkdir(parents=True, exist_ok=True)
                     painted.save(str(out/f'{mode}-{at}-painted.png'));reference.save(str(out/f'{mode}-{at}-reference.png'))
                 # A few antialiased font pixels differ with render/grab paths;
                 # a missing row or a shifted edge must never be accepted.

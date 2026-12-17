@@ -9,4 +9,6 @@ End If
 
 WshShell.CurrentDirectory = appDir
 WshShell.Environment("PROCESS")("PYTHONPATH") = appDir & "\app"
-WshShell.Run """" & appDir & "\.venv\Scripts\pythonw.exe"" app\enhanced.py", 0, False
+exePath = Chr(34) & appDir & "\.venv\Scripts\pythonw.exe" & Chr(34)
+scriptPath = Chr(34) & appDir & "\app\enhanced.py" & Chr(34)
+WshShell.Run exePath & " " & scriptPath, 0, False

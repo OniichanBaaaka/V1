@@ -1,6 +1,7 @@
 """Compact activity rings with legible icons attached to their moving heads."""
 import math
 import bisect
+from typing import Any
 from functools import lru_cache
 from PySide6.QtCore import Qt,QRectF,QPointF,QSize,Signal,QEvent,QTimer,QVariantAnimation,QEasingCurve
 from PySide6.QtGui import QPainter,QPen,QColor,QPolygonF,QFontMetrics
@@ -31,7 +32,7 @@ def progress_angle(progress):
     index=min(720,max(1,bisect.bisect_left(lengths,target)))
     return (index-1+(target-lengths[index-1])/(lengths[index]-lengths[index-1]))*ARC_SWEEP/720
 
-def ellipse_point(radius,progress,cx=0,cy=0):
+def ellipse_point(radius: float,progress: float,cx: float=0.0,cy: float=0.0) -> QPointF:
     angle=math.radians(ARC_START+progress_angle(progress));tilt=math.radians(TILT)
     x=radius*AXIS_X*math.sin(angle);y=-radius*AXIS_Y*math.cos(angle)
     return QPointF(cx+x*math.cos(tilt)-y*math.sin(tilt),cy+x*math.sin(tilt)+y*math.cos(tilt))
@@ -50,10 +51,11 @@ def metric_color(metric,index=0):
     if metric['kind']=='tokens':return QColor('#936a83')
     return QColor('#577c78') if metric.get('label')=='一周' else QColor('#76618f')
 
-def metric_name(metric):
-    if metric['kind']=='time':return '距重置'
-    if metric['kind']=='tokens':return '今日Token'
-    return {'5小时':'5h剩余','一周':'周剩余','额度':'额度'}.get(metric['label'],metric['label']+'剩余')
+def metric_name(metric: dict[str, Any]) -> str:
+    if metric.get('kind')=='time':return '距重置'
+    if metric.get('kind')=='tokens':return '今日Token'
+    lbl = str(metric.get('label') or '额度')
+    return {'5小时':'5h剩余','一周':'周剩余','额度':'额度'}.get(lbl,lbl+'剩余')
 
 def draw_metric_icon(p,point,kind,badge,color=None):
     p.save();p.translate(point);p.scale(badge/13*1.22,badge/13*1.22)
@@ -73,13 +75,14 @@ def draw_metric_icon(p,point,kind,badge,color=None):
     p.restore()
 
 class QuotaRings(QWidget):
+    metrics: list[dict[str, Any]]
     expand=Signal()
     metricHovered=Signal(int)
     def __init__(self,windows,caption='',parent=None,token_snapshot=None,progress_cache=None,metrics=None):
         super().__init__(parent);self.setFixedHeight(HEIGHT);self.setMinimumWidth(106);self.setMouseTracking(True)
         self.windows=sorted([dict(w) for w in windows],key=lambda w:0 if w.get('name')=='5小时' else 1 if w.get('name')=='一周' else 2)
         self.caption=caption;self.tokens=token_snapshot;self.demo=metrics is not None
-        self.metrics=metrics if self.demo else dashboard_metrics(self.windows,token_snapshot)
+        self.metrics=metrics if metrics is not None else dashboard_metrics(self.windows,token_snapshot)
         self.cache=progress_cache if progress_cache is not None else {};self.values={};self.starts={};self.targets={};self.active=None;self._badge_cache=None
         for metric in self.metrics:
             key=metric['id'];target=metric['progress'] if metric['progress'] is not None else 0
@@ -116,7 +119,7 @@ class QuotaRings(QWidget):
         radii,_,_=ring_geometry(len(self.metrics));metric=self.metrics[index]
         progress=self.values[metric['id']] if progress is None else progress
         return ellipse_point(radii[index],progress,self.width()/2,CENTER_Y)
-    def badge_points(self):
+    def badge_points(self) -> list[QPointF]:
         """Keep enlarged badges clear of each other and the caption opening.
 
         The true endpoints stay on the arcs. Only crowded badges move a few
@@ -125,7 +128,7 @@ class QuotaRings(QWidget):
         anchors=[self.head_point(i) for i in range(len(self.metrics))]
         key=(self.width(),tuple((round(p.x(),2),round(p.y(),2)) for p in anchors))
         if self._badge_cache and self._badge_cache[0]==key:return self._badge_cache[1]
-        badge=ring_geometry(len(self.metrics))[2];half=badge/2;points=[]
+        badge=ring_geometry(len(self.metrics))[2];half=badge/2;points: list[QPointF]=[]
         caption=QRectF(self.width()/2-30,CENTER_Y+8,60,39)
         for anchor in anchors:
             candidates=[]
@@ -192,11 +195,11 @@ class QuotaRings(QWidget):
             draw_metric_icon(p,point,metric['icon'],badge)
         selected=self.metrics[self.active if self.active is not None else 0]
         label=metric_name(selected)
-        value=selected['display']
+        value=str(selected.get('display') or '')
         quotas=[m for m in self.metrics if m['kind']=='quota']
         if self.active is None and len(quotas)>1:
             label='额度剩余'
-            value=' / '.join(m['display'] for m in quotas)
+            value=' / '.join(str(m.get('display') or '') for m in quotas)
         # Nest the caption in the bottom opening, just below the inner endcaps.
         p.setFont(font(11,True));p.setPen(MUTED);p.drawText(QRectF(2,CENTER_Y+8,self.width()-4,15),Qt.AlignmentFlag.AlignCenter,label)
         value_font=font(14,True);p.setFont(value_font)

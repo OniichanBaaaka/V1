@@ -1,5 +1,6 @@
 """Small, readable token bars and calendar-day hourly consumption curve."""
 import time
+from typing import Any
 from datetime import datetime
 from PySide6.QtCore import Qt,QRectF,QPointF,QEvent,Signal
 from PySide6.QtGui import QPainter,QPen,QColor,QPainterPath,QFontMetrics
@@ -11,6 +12,9 @@ from chart_curve import SmoothTrace
 from i18n import tr
 
 class TokenPlot(QWidget,RasterChart):
+    series: dict[str, Any]
+    snapshot: dict[str, Any]
+    curve: Any
     def __init__(self,snapshot,period,parent=None,now=None):
         super().__init__(parent);self.hits=[];self.points=[];self.reveal=ChartReveal(self)
         self.setMouseTracking(True);self.setMinimumWidth(0);self.set_data(snapshot,period,now)
@@ -69,7 +73,7 @@ class TokenPlot(QWidget,RasterChart):
                 if b['future'] or not s['available']:continue
                 point=QPointF(plot.left()+(i+.5)*slot,bottom-plot.height()*b['value']/max(1,top));self.points.append(point)
                 last=point
-            if self.points:
+            if self.points and last is not None:
                 self.curve=SmoothTrace(self.points);path=self.curve.path
                 fill=QPainterPath(path);fill.lineTo(last.x(),bottom);fill.lineTo(self.points[0].x(),bottom);fill.closeSubpath()
                 p.fillPath(fill,QColor('#e3d7ef'));p.setPen(QPen(QColor('#8d76ab'),1.8,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin));p.drawPath(path)

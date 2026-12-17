@@ -76,7 +76,7 @@ def build(legacy_formats=False,application_only=True):
     shutil.copy2(ROOT/'app/branding/bailong.ico',release/'app/branding/bailong.ico')
     from package_trim import trim_qt
     trimmed=trim_qt(release)
-    (ROOT/'包体优化/依赖裁剪验收.json').write_text(json.dumps(trimmed,ensure_ascii=False,indent=2),encoding='utf-8')
+    trim_receipt = ROOT/'build/依赖裁剪验收.json'; trim_receipt.parent.mkdir(parents=True, exist_ok=True); trim_receipt.write_text(json.dumps(trimmed,ensure_ascii=False,indent=2),encoding='utf-8')
     # Ship the active playback assets. Raw originals remain in the source
     # project and older installed versions, rather than duplicating both sets.
     asset_root=ROOT/'outputs/白龙桌宠素材';asset_dest=release/'outputs/白龙桌宠素材'
@@ -136,27 +136,32 @@ def build(legacy_formats=False,application_only=True):
     shutil.copytree(ROOT/'app/licenses',release/'app/licenses',dirs_exist_ok=True)
     shutil.copy2(ROOT/'app/book_catalog.json',release/'app/book_catalog.json')
     shutil.copy2(ROOT/'app/material_catalog.json',release/'app/material_catalog.json')
-    shutil.copy2(ROOT/'额度卡片重设计/更新说明.txt',release/'额度卡片与快捷说明.txt')
-    shutil.copy2(ROOT/'子会话完成提醒修复/更新说明.txt',release/'子会话完成提醒修复说明.txt')
-    shutil.copy2(ROOT/'交互整理第一批/更新说明.txt',release/'交互整理第一批说明.txt')
-    shutil.copy2(ROOT/'交互整理第二批/更新说明.txt',release/'交互整理第二批说明.txt')
-    shutil.copy2(ROOT/'交互整理第三批/更新说明.txt',release/'交互整理第三批说明.txt')
-    shutil.copy2(ROOT/'包体优化/更新说明.txt',release/'包体优化说明.txt')
-    shutil.copy2(ROOT/'回弹过渡/更新说明.txt',release/'窗口回弹过渡说明.txt')
-    shutil.copy2(ROOT/'卡片动效统一/更新说明.txt',release/'卡片动效统一说明.txt')
-    shutil.copy2(ROOT/'过渡收尾修复/更新说明.txt',release/'过渡收尾修复说明.txt')
-    shutil.copy2(ROOT/'胶囊双向过渡修复/更新说明.txt',release/'胶囊双向过渡修复说明.txt')
-    shutil.copy2(ROOT/'动画负载与日报优化/更新说明.txt',release/'动画负载与日报优化说明.txt')
-    shutil.copy2(ROOT/'收回闪烁修复/更新说明.txt',release/'收回闪烁修复说明.txt')
-    shutil.copy2(ROOT/'日报概览完整展开/更新说明.txt',release/'日报概览完整展开说明.txt')
-    shutil.copy2(ROOT/'开口弧额度环/更新说明.txt',release/'开口弧额度环说明.txt')
-    shutil.copy2(ROOT/'三圆状态动画/更新说明.txt',release/'三圆状态动画说明.txt')
-    shutil.copy2(ROOT/'状态图标连续变形/更新说明.txt',release/'状态图标连续变形说明.txt')
-    shutil.copy2(ROOT/'统一刷新与精简顶栏/更新说明.txt',release/'统一刷新与精简顶栏说明.txt')
-    shutil.copy2(ROOT/'Token入口精简/更新说明.txt',release/'Token入口精简说明.txt')
-    shutil.copy2(ROOT/'导航标签清理/更新说明.txt',release/'导航标签清理说明.txt')
-    shutil.copy2(ROOT/'视频全屏让位/更新说明.txt',release/'视频全屏让位说明.txt')
-    shutil.copy2(ROOT/'视频全屏修复/更新说明.txt',release/'Firefox视频全屏修复说明.txt')
+    optional_docs = [
+        ('额度卡片重设计/更新说明.txt', '额度卡片与快捷说明.txt'),
+        ('子会话完成提醒修复/更新说明.txt', '子会话完成提醒修复说明.txt'),
+        ('交互整理第一批/更新说明.txt', '交互整理第一批说明.txt'),
+        ('交互整理第二批/更新说明.txt', '交互整理第二批说明.txt'),
+        ('交互整理第三批/更新说明.txt', '交互整理第三批说明.txt'),
+        ('包体优化/更新说明.txt', '包体优化说明.txt'),
+        ('回弹过渡/更新说明.txt', '窗口回弹过渡说明.txt'),
+        ('卡片动效统一/更新说明.txt', '卡片动效统一说明.txt'),
+        ('过渡收尾修复/更新说明.txt', '过渡收尾修复说明.txt'),
+        ('胶囊双向过渡修复/更新说明.txt', '胶囊双向过渡修复说明.txt'),
+        ('动画负载与日报优化/更新说明.txt', '动画负载与日报优化说明.txt'),
+        ('收回闪烁修复/更新说明.txt', '收回闪烁修复说明.txt'),
+        ('日报概览完整展开/更新说明.txt', '日报概览完整展开说明.txt'),
+        ('开口弧额度环/更新说明.txt', '开口弧额度环说明.txt'),
+        ('三圆状态动画/更新说明.txt', '三圆状态动画说明.txt'),
+        ('状态图标连续变形/更新说明.txt', '状态图标连续变形说明.txt'),
+        ('统一刷新与精简顶栏/更新说明.txt', '统一刷新与精简顶栏说明.txt'),
+        ('Token入口精简/更新说明.txt', 'Token入口精简说明.txt'),
+        ('导航标签清理/更新说明.txt', '导航标签清理说明.txt'),
+        ('视频全屏让位/更新说明.txt', '视频全屏让位说明.txt'),
+        ('视频全屏修复/更新说明.txt', 'Firefox视频全屏修复说明.txt'),
+    ]
+    for src, dst in optional_docs:
+        if (ROOT / src).exists():
+            shutil.copy2(ROOT / src, release / dst)
     lifecycle_notes=ROOT/'上下文压缩与会话跳转/更新说明.txt'
     if lifecycle_notes.exists():shutil.copy2(lifecycle_notes,release/'上下文压缩与会话跳转说明.txt')
     for name in ('使用说明.txt','DSH对标清单.txt','验收记录.txt'):

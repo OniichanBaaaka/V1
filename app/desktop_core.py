@@ -1,18 +1,18 @@
-"""Desktop configuration, action arbitration and bounded physics (no Qt)."""
 import copy
 import json
 import math
 import os
 import time
+from typing import Any
 from pathlib import Path
 
 from version import VERSION
-DEFAULTS=dict(schema=2,scale=1.0,playback_speed=1.0,action_gap=2.0,
+DEFAULTS: dict[str, Any]=dict(schema=2,scale=1.0,playback_speed=1.0,action_gap=2.0,
     random_interval=25.0,move_speed=55.0,move_range=1.0,wander_range_revision=1,wander_horizontal_only=True,wander_home=None,drag_physics=True,
     on_top=True,video_fullscreen_yield=True,fullscreen_yield_mode='video',no_move=False,mouse_through=False,wandering=True,random_actions=True,
     commentary=True,sound=True,bubble=True,quota_visible=True,quota_decline_threshold=10.,quota_increase_threshold=15.,self_talk=False,character_visible=True,card_anchor=None,panel_detached=False,codex_exit=False,
     status_actions=True,status_action_interval=12.,status_response_revision=2,update_checks=True,token_chart_range='all',bubble_mode='auto',
-    capsule_action='chatgpt',capsule_website='',talk_min=30.0,talk_max=90.0,talk_quiet=True,
+    capsule_action='codex',capsule_website='',talk_min=30.0,talk_max=90.0,talk_quiet=True,
     talk_lines=['忙完记得休息一下。','我在这里陪着你。','今天也一起把小事做好吧。'],
     facing=1,character='builtin',character_preferences={},chat_follow=False,language='zh',timezone='system',
     startup_animation=False,panel_size='standard')
@@ -31,7 +31,7 @@ def atomic_json(path,value):
     finally:temp.unlink(missing_ok=True)
 
 def normalized(raw):
-    out=copy.deepcopy(DEFAULTS);out.update(raw if isinstance(raw,dict) else {})
+    out: dict[str, Any]=copy.deepcopy(DEFAULTS);out.update(raw if isinstance(raw,dict) else {})
     # Earlier builds saved 0.75 for everyone, including users who never tuned
     # the hidden control. Move only that old default to the new visible default.
     if isinstance(raw,dict) and raw.get('wander_range_revision')!=1 and raw.get('move_range')==.75:
@@ -56,8 +56,12 @@ def normalized(raw):
         if not math.isfinite(rx) or not math.isfinite(ry):raise ValueError
         out['wander_home']=dict(screen=home['screen'][:128],rx=max(0,min(1,rx)),ry=max(0,min(1,ry)))
     except (KeyError,TypeError,ValueError):out['wander_home']=None
-    out['talk_max']=max(out['talk_min'],out['talk_max'])
-    out['talk_lines']=[str(s)[:500] for s in out['talk_lines'][:200]] if isinstance(out['talk_lines'],list) else DEFAULTS['talk_lines'][:]
+    out['talk_max']=max(float(out['talk_min']),float(out['talk_max']))
+    talk_lines=out.get('talk_lines')
+    if isinstance(talk_lines,list):
+        out['talk_lines']=[str(s)[:500] for s in talk_lines[:200]]
+    else:
+        out['talk_lines']=list(DEFAULTS['talk_lines'])
     out['facing']=-1 if out['facing']==-1 else 1
     if out['token_chart_range'] not in ('all','30d','7d','day'):out['token_chart_range']='all'
     if isinstance(raw,dict) and 'fullscreen_yield_mode' not in raw:
@@ -75,7 +79,7 @@ def normalized(raw):
     if out['capsule_action']=='website':
         from quick_actions import website_url
         try:out['capsule_website']=website_url(out['capsule_website'])
-        except ValueError:out['capsule_action']='chatgpt'
+        except ValueError:out['capsule_action']='codex'
     if not isinstance(out['character_preferences'],dict):out['character_preferences']={}
     if out.get('language') not in ('zh', 'en', 'vi'):out['language']='zh'
     valid_tz = {'system', 'auto', 'UTC+7', 'UTC+8', 'UTC+9', 'UTC+0', 'UTC+1', 'UTC+2', 'UTC+3', 'UTC+5:30', 'UTC+10', 'UTC-4', 'UTC-5', 'UTC-6', 'UTC-7', 'UTC-8', 'UTC-9', 'UTC-10'}

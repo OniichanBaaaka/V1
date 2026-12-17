@@ -87,11 +87,14 @@ def command_parts(command):
         kernel=ctypes.WinDLL('kernel32');kernel.LocalFree.argtypes=[ctypes.c_void_p];kernel.LocalFree(values)
 
 def legacy_command(path):
-    try:text=Path(path).read_text(encoding='utf-16').strip()
-    except (OSError,UnicodeError):return None
-    pattern=r'(?:Option Explicit\s*)?(?:Dim (?:s|shell)\s*)?Set (?P<name>s|shell)\s*=\s*CreateObject\("WScript.Shell"\)\s*(?P=name)\.Run "(?P<command>(?:""|[^"])*)",\s*0,\s*False'
-    match=re.fullmatch(pattern,text,re.IGNORECASE)
-    return command_parts(match['command'].replace('""','"')) if match else None
+    for enc in ('utf-16', 'utf-8', 'mbcs'):
+        try:
+            text=Path(path).read_text(encoding=enc).strip()
+            pattern=r'(?:Option Explicit\s*)?(?:Dim (?:s|shell)\s*)?Set (?P<name>s|shell)\s*=\s*CreateObject\("WScript.Shell"\)\s*(?P=name)\.Run "(?P<command>(?:""|[^"])*)",\s*0,\s*False'
+            match=re.fullmatch(pattern,text,re.IGNORECASE)
+            if match:return command_parts(match['command'].replace('""','"'))
+        except (OSError,UnicodeError):pass
+    return None
 
 def command_matches(path,command):
     try:

@@ -1,5 +1,6 @@
 """Temporarily yield native z-order without remapping Qt windows or preferences."""
 import threading,time
+from typing import Any
 from PySide6.QtCore import QObject,QEvent,QTimer,Signal,Qt
 from PySide6.QtWidgets import QApplication
 from video_fullscreen import WindowAPI,VideoProbe,FullscreenGate,game_fullscreen,intersection
@@ -11,7 +12,8 @@ class VideoYield(QObject):
         self.frame=None;self.changed={};self.reason='none';self.last_error=None;self.last_sample={};self.native_applied=False;self.attention_override=False
         self.stop=threading.Event();self.enabled=threading.Event();self.worker=None;self.queued=False
         self.observed.connect(self.accept,Qt.ConnectionType.QueuedConnection)
-        QApplication.instance().installEventFilter(self)
+        app=QApplication.instance()
+        if app:app.installEventFilter(self)
         self.indicator=getattr(getattr(pet,'bubble',None),'status_indicator',None)
         if self.indicator is not None:self.indicator.changed.connect(self.reconcile)
         self.reconcile()
@@ -33,15 +35,16 @@ class VideoYield(QObject):
             while not self.stop.is_set():
                 if self.enabled.is_set():
                     began=time.monotonic()
+                    frame: dict[str, Any]
                     try:
                         if self._mode=='game_video' and self.probe is not None:
-                            frame=self.probe.read()
+                            frame=dict(self.probe.read())
                             if frame.get('fullscreen') and frame.get('video') is not True and game_fullscreen(frame):
                                 frame=dict(frame,video=True,reason='game_fullscreen')
                         elif self._mode=='game_video':
-                            frame=self.api.snapshot() or dict(hwnd=0,fullscreen=False,video=False,reason='none')
+                            frame=dict(self.api.snapshot() or dict(hwnd=0,fullscreen=False,video=False,reason='none'))
                             frame=dict(frame,video=game_fullscreen(frame),reason='game_fullscreen' if game_fullscreen(frame) else frame.get('reason','ordinary'))
-                        elif self.probe is not None:frame=self.probe.read()
+                        elif self.probe is not None:frame=dict(self.probe.read())
                         else:frame=dict(hwnd=0,fullscreen=False,video=None,reason='probe_unavailable')
                     except Exception as error:frame=dict(hwnd=0,fullscreen=False,video=None,reason='probe_error',error=type(error).__name__)
                     frame['probe_ms']=round((time.monotonic()-began)*1000,1)
@@ -116,7 +119,7 @@ class VideoYield(QObject):
                 self.changed.pop(hwnd,None)
         self.pet._video_yielded=yielding
         self.native_applied=False
-        if yielding:
+        if yielding and frame:
             applied=[]
             for hwnd,widget in desired.items():
                 success=self.api.set_topmost(hwnd,False,frame['hwnd'])
@@ -135,7 +138,8 @@ class VideoYield(QObject):
             try:self.indicator.changed.disconnect(self.reconcile)
             except (RuntimeError,TypeError):pass
         self.stop.set();self.frame=None;self.reconcile()
-        QApplication.instance().removeEventFilter(self)
+        app=QApplication.instance()
+        if app:app.removeEventFilter(self)
         if self.worker:self.worker.join(.9)
 
 def smoke_probe(path):
@@ -146,6 +150,6 @@ def smoke_probe(path):
     probe=BrowserVideoProbe();probe.ensure();api=WindowAPI()
     from firefox_video import FirefoxVideo
     firefox=FirefoxVideo(probe.types)
-    result=dict(passed=bool(probe.uia),uia=True,connectionTimeout=probe.uia.ConnectionTimeout,
-        transactionTimeout=probe.uia.TransactionTimeout,nativeWindowAPI=True,firefoxIA2Loaded=bool(firefox.ole))
+    result=dict(passed=bool(probe.uia),uia=True,connectionTimeout=probe.uia.ConnectionTimeout if probe.uia else 0,
+        transactionTimeout=probe.uia.TransactionTimeout if probe.uia else 0,nativeWindowAPI=True,firefoxIA2Loaded=bool(firefox.ole))
     Path(path).write_text(json.dumps(result,indent=2),encoding='utf-8');return 0

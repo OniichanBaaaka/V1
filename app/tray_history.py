@@ -13,6 +13,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Any
 
 KEY=r'Control Panel\NotifyIconSettings'
 LEGACY_UID=0xB410
@@ -24,7 +25,7 @@ def path_key(path):
     return ntpath.normcase(ntpath.normpath(path)) if isinstance(path,str) and ntpath.isabs(path) else ''
 
 
-def plan(records,owned,current,active=(),preferred='',retired=(),inherit_previous=False):
+def plan(records,owned,current,active=(),preferred='',retired=(),inherit_previous=False) -> dict[str, Any] | None:
     """Match exact known paths/UIDs; never infer ownership from an EXE name."""
     current=path_key(current);owned={path_key(p) for p in owned}-{''}
     active={path_key(p) for p in active}-{''}

@@ -1,6 +1,7 @@
 """Compact, accessible quota dials; full information remains in the details view."""
 import math
 import time
+from typing import Any, Optional
 from PySide6.QtCore import Qt,QRectF,QSize,Signal,QTimer,QVariantAnimation,QEasingCurve,QAbstractAnimation
 from PySide6.QtGui import QColor,QFont,QFontMetrics,QPainter,QPen,QTextLayout,QTextOption,QIcon,QPixmap,QPolygonF,QPalette
 from PySide6.QtCore import QPointF,QEvent
@@ -51,6 +52,11 @@ def editor_side_geometry(owner_rect, panel_size, area, gap=16):
 
 
 def action_icon(kind):
+    if kind in ('codex', 'code'):
+        from pathlib import Path
+        codex_png = Path(__file__).resolve().parent / 'branding' / 'codex.png'
+        if codex_png.exists():
+            return QIcon(str(codex_png))
     pixmap=QPixmap(32,32);pixmap.fill(Qt.GlobalColor.transparent)
     p=QPainter(pixmap);p.setRenderHint(QPainter.RenderHint.Antialiasing);p.scale(2,2)
     p.setPen(QPen(QColor('#75618d'),1.9,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin))
@@ -346,6 +352,7 @@ class StatusScroller(QLabel):
             elif not self.full:self.expand.emit()
 
 class QuotaDial(QWidget):
+    window: Any = None
     """240 degree dial; its lower opening is the quota window legend."""
     def __init__(self,window,caption='',alternate=False,parent=None):
         super().__init__(parent);self.window=dict(window);self.caption=caption;self.alternate=alternate
@@ -370,7 +377,8 @@ class QuotaDial(QWidget):
         p.drawText(QRectF(3,17,self.width()-6,24),Qt.AlignmentFlag.AlignCenter,f'{value:g}%' if value is not None else '—')
         p.setFont(font(11,True));p.setPen(INK)
         p.drawText(QRectF(3,47,self.width()-6,15),Qt.AlignmentFlag.AlignCenter,self.name+'剩余')
-        p.setFont(font(11));p.setPen(AMBER if epoch(self.window.get('resetsAt')) and epoch(self.window.get('resetsAt'))<=time.time() else MUTED)
+        p.setFont(font(11));resets_epoch=epoch(self.window.get('resetsAt'))
+        p.setPen(AMBER if resets_epoch is not None and resets_epoch<=time.time() else MUTED)
         text=reset_brief(self.window.get('resetsAt'))
         text_width=QFontMetrics(p.font()).horizontalAdvance(text);left=(self.width()-text_width-15)/2
         # A vector clock avoids thin/missing Unicode reset glyphs in font fallback.
@@ -392,6 +400,13 @@ def source_button(parent=None,compact=False):
     button.clicked.connect(lambda:QDesktopServices.openUrl(QUrl(SOURCE_URL)));return button
 
 class CompactBubble(Bubble):
+    report: Any = None
+    token_snapshot: Any = None
+    reset_snapshot: Any = None
+    shortcut_button: Any = None
+    refresh_button: Any = None
+    status_view: Any = None
+    _owner: Any = None
     reportRequested=Signal()
     quotaCompareRequested=Signal()
     refreshAllRequested=Signal()
@@ -409,7 +424,9 @@ class CompactBubble(Bubble):
     dataBusyChanged=Signal(str,bool)
     def __init__(self,owner=None):
         super().__init__();self._owner=owner;self.setParent(owner,self.windowFlags())
-        self.report=None;self.inline_explanations=HeaderHints(self);QApplication.instance().installEventFilter(self.inline_explanations)
+        self.report=None;self.inline_explanations=HeaderHints(self)
+        app=QApplication.instance()
+        if app:app.installEventFilter(self.inline_explanations)
         self.content=QWidget(self);self.content.setLayout(self.layout);self.content.setFixedWidth(268);self.content.show()
         self.setFixedWidth(268);self.layout.setContentsMargins(10,6,10,6);self.layout.setSpacing(3)
         self.layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
@@ -439,7 +456,7 @@ class CompactBubble(Bubble):
             palette.setColor(role,QColor(color))
         self.editor_stack.setPalette(palette)
         self.status_indicator=StatusIndicator(self.content)
-        self.island=None;self.minimal_quota=None;self.shortcut_button=None;self.capsule_action='chatgpt';self._quota_reset_requested=None;self._card_press=None;self._card_dragged=False
+        self.island=None;self.minimal_quota=None;self.shortcut_button=None;self.capsule_action='codex';self._quota_reset_requested=None;self._card_press=None;self._card_dragged=False
         self.status_indicator.changed.connect(self._refresh_island_status)
         self.size_transition=PanelTransition(self)
         self.size_transition.animation.finished.connect(self._apply_pending_mode)
@@ -454,8 +471,9 @@ class CompactBubble(Bubble):
         self._plot_resume=None;self.deck=None;self.quota_summary_card=None;self.today_tokens_card=None
         self.shortcut_button=None
         for widget in self.content.findChildren(QWidget):
-            if widget.isVisible() and type(widget).__name__=='TokenPlot' and widget.reveal.animation.state()==QAbstractAnimation.State.Running:
-                self._plot_resume=widget.reveal.animation.currentTime()
+            w: Any = widget
+            if w.isVisible() and type(w).__name__=='TokenPlot' and hasattr(w,'reveal') and w.reveal.animation.state()==QAbstractAnimation.State.Running:
+                self._plot_resume=w.reveal.animation.currentTime()
         self.island=None;self.minimal_quota=None;self._status_title=None;self._status_badge=None;self._header=None;self.today_tokens_card=None;self.status_indicator.set_island(False)
         self.status_indicator.hide();self.status_indicator.setParent(self.content)
         self.refresh_button.hide();self.refresh_button.setParent(self.content)
@@ -535,7 +553,7 @@ class CompactBubble(Bubble):
             codex=action_button('external',tr('打开 Codex'),'Codex',keyboard=True);codex.setObjectName('open_codex');codex.clicked.connect(lambda:self.codexRequested.emit());row.addWidget(codex)
             close=action_button('collapse',tr('收起到正常气泡','Thu gọn về thẻ chuẩn'),tr('收起','Thu gọn'),keyboard=True);close.clicked.connect(self.collapse_to_normal);row.addWidget(close)
             self.add(header);self.add(self.navigation());self.add(self.editor_stack)
-        self.editor_title.setText(tr('白龙') + ' ' + tr('聊天' if self.panel_page=='chat' else '设置'))
+        if self.editor_title:self.editor_title.setText(tr('白龙') + ' ' + tr('聊天' if self.panel_page=='chat' else '设置'))
         tabs=getattr(self,'_navigation_segments',None)
         if tabs:
             blocked=tabs.blockSignals(True);tabs.setCurrentIndex(tabs.findData(self.panel_page));tabs.blockSignals(blocked)
@@ -594,7 +612,7 @@ class CompactBubble(Bubble):
         self.refresh_busy=bool(busy);self.refresh_button.set_busy(self.refresh_busy)
         if self.shortcut_button and self.capsule_action=='refresh':self.shortcut_button.set_busy(self.refresh_busy)
         self.refresh_button.setToolTip('正在刷新额度、Token 与重置公告…' if busy else '刷新额度、Token 与重置公告')
-    def finish_refresh(self,success=True):
+    def finish_refresh(self,success:Any=True):
         self.refresh_busy=False;self.refresh_button.finish(success)
         if self.shortcut_button and self.capsule_action=='refresh':self.shortcut_button.finish(success)
         text='额度、Token 已刷新；重置公告暂不可用，已保留上次记录' if success=='partial' else '额度、Token 与重置公告已刷新' if success else '数据刷新失败，保留上次记录；点击重试'
@@ -630,9 +648,10 @@ class CompactBubble(Bubble):
         active=sum(v['state'] in ('thinking','working','responding','waiting') for v in self.roster.items.values())
         active=max(active,int(self.status_indicator.active))
         badge=self._status_badge;badge_text=str(active) if heading=='Codex' and active>1 else ''
-        badge.setText(badge_text);badge.setVisible(bool(badge_text))
         badge_width=QFontMetrics(font(10,True)).horizontalAdvance(badge_text)+10 if badge_text else 0
-        badge.setFixedWidth(badge_width)
+        if badge:
+            badge.setText(badge_text);badge.setVisible(bool(badge_text))
+            badge.setFixedWidth(badge_width)
         # Four 28px actions and their five layout gaps are reserved before
         # measuring the title. This stays identical across first paint/update.
         margins=self.layout.contentsMargins();inner=self.content.width()-margins.left()-margins.right()
@@ -673,9 +692,7 @@ class CompactBubble(Bubble):
         if self.is_minimal():return
         if self.is_island():
             if self.island is None:self.redraw();return
-            from conversation_roster import LABELS
-            selected,extra=self.roster.selection(self.status_indicator.unread)
-            self.status_indicator.session_summary='/'.join('压缩' if v.get('compacting') and v['state']!='waiting' else LABELS.get(v['state'],'待命').removesuffix('中') for v in selected)+(' +'+str(extra) if extra else '')
+            self.status_indicator.session_summary=''
             self.island.refresh();return
         title=getattr(self,'_status_title',None)
         if title is None or not self.status_view.isVisible():
@@ -723,7 +740,7 @@ class CompactBubble(Bubble):
         button=action_button('collapse' if self.expanded else 'details',tr('收起详情') if self.expanded else tr('展开完整状态、来源与重置说明'),hit_size=28)
         button.clicked.connect(self.toggle_details);row.addWidget(button);self.add(header)
         self._header=header;self._header_actions=[self.refresh_button,report_button,mini,button]
-        for target,hint in zip(self._header_actions,('刷新','数据','收起','收回' if self.expanded else '详情')):
+        for target,hint in zip(self._header_actions,(tr('刷新'),tr('数据'),tr('收起'),tr('收回') if self.expanded else tr('详情'))):
             target.setProperty('headerActionHint',hint)
         self._update_header()
         if self.expanded:
@@ -774,12 +791,14 @@ class CompactBubble(Bubble):
         if self._chart_entry:
             self._chart_entry=False
             for widget in self.content.findChildren(QWidget):
-                if widget.isVisible() and hasattr(widget,'begin_reveal'):widget.begin_reveal();widget.start_reveal()
+                w: Any = widget
+                if w.isVisible() and hasattr(w,'begin_reveal'):w.begin_reveal();w.start_reveal()
         elif self._plot_resume is not None and not self.size_transition.preparing:
             for widget in self.content.findChildren(QWidget):
-                if widget.isVisible() and type(widget).__name__=='TokenPlot':
-                    widget.reveal.prepare();widget.reveal.start();widget.reveal.animation.setCurrentTime(self._plot_resume)
-    def owner_pet(self):return self._owner or self.parentWidget()
+                w: Any = widget
+                if w.isVisible() and type(w).__name__=='TokenPlot' and hasattr(w,'reveal'):
+                    w.reveal.prepare();w.reveal.start();w.reveal.animation.setCurrentTime(self._plot_resume)
+    def owner_pet(self) -> Any:return self._owner or self.parentWidget()
     def expanded_width(self):
         owner=self.owner_pet()
         settings=getattr(owner,'settings',{}) if owner else {}
@@ -826,7 +845,7 @@ class CompactBubble(Bubble):
         if mode:self.set_mode(mode);return
         if nav:
             key,value=nav
-            callback=(lambda:self.toggle_details()) if key=='toggle' else self.return_to_status if key=='return' else self.open_normal_from_minimal if key=='minimal_normal' else (lambda:self.show_status(value)) if key=='status' else (lambda:self.show_page(key,value))
+            callback=(lambda:self.toggle_details()) if key=='toggle' else self.return_to_status if key=='return' else self.open_normal_from_minimal if key=='minimal_normal' else (lambda:self.show_status(bool(value))) if key=='status' else (lambda:self.show_page(key,value))
             callback()
     def keyPressEvent(self,event):
         if event.key()==Qt.Key.Key_Escape:
@@ -877,16 +896,15 @@ class CompactBubble(Bubble):
         circle_style='QToolButton{border:0;border-radius:20px;background:#fcfafc;}QToolButton:hover{background:#eee8f3;}QToolButton:pressed{background:#e4dbea;}'
         from quick_actions import action_info
         key,title,icon=action_info(self.capsule_action)
-        shortcut=action_button(icon,tr(title),keyboard=True);shortcut.setObjectName('island_shortcut');shortcut.setFixedSize(40,40);shortcut.setIconSize(QSize(18,18))
+        shortcut: Any = action_button(icon,tr(title),keyboard=True);shortcut.setObjectName('island_shortcut');shortcut.setFixedSize(40,40);shortcut.setIconSize(QSize(18,18))
         shortcut.setStyleSheet(circle_style+'QToolButton:focus{border:0;background:#eee8f3;}')
         shortcut.clicked.connect(self.shortcutRequested.emit);row.addWidget(shortcut);self.shortcut_button=shortcut
         if key=='refresh':shortcut.set_busy(self.refresh_busy)
         self.status_indicator.set_island(True);self.island=StatusIsland(self.status_indicator)
-        from conversation_roster import LABELS
-        selected,extra=self.roster.selection(self.status_indicator.unread)
-        self.status_indicator.session_summary='/'.join('压缩' if v.get('compacting') and v['state']!='waiting' else LABELS.get(v['state'],'待命').removesuffix('中') for v in selected)+(' +'+str(extra) if extra else '')
+        self.status_indicator.session_summary=''
         self.island.refresh()
         self.island.expand.connect(lambda:self.set_mode('auto'));row.addWidget(self.island)
+        quota=None
         if self.show_quota:
             quota=QuotaSatellite(self.windows,self.quota_caption);quota.clicked.connect(self.toggle_details)
             if entering:quota.begin_reveal()
@@ -896,7 +914,7 @@ class CompactBubble(Bubble):
         if self.enabled and self.host_visible():self.show()
         elif self.host_visible():self.size_transition.dismiss()
         else:self.hide()
-        if self.show_quota and entering and not self.size_transition.preparing and not self.size_transition.running:
+        if self.show_quota and quota and entering and not self.size_transition.preparing and not self.size_transition.running:
             QTimer.singleShot(0,quota,quota.start_reveal)
         self._position_now()
     def _redraw_minimal(self):

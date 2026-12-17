@@ -2,6 +2,7 @@
 import calendar
 import math
 import time
+from typing import Any
 from datetime import datetime
 from PySide6.QtCore import Qt,QRectF,QPointF,QSize,Signal,QEvent,QVariantAnimation,QEasingCurve,QAbstractAnimation
 from PySide6.QtGui import QPainter,QPen,QColor,QFontMetrics
@@ -28,12 +29,16 @@ from token_charts import TokenChartCard
 
 class DeckTabs(QWidget):
     """Move one selection pill, without moving controls or their layout."""
+    _from: Any = None
+    _to: Any = None
     def __init__(self):
         super().__init__();self.setFixedHeight(20);self.buttons={};self.page='tokens';self.pill=QRectF()
         self.animation=QVariantAnimation(self);self.animation.setDuration(180);self.animation.setStartValue(0.);self.animation.setEndValue(1.)
         self.animation.setEasingCurve(QEasingCurve.Type.OutCubic);self.animation.valueChanged.connect(self._advance)
     def select(self,page,animate=True):
-        self.layout().activate();self.page=page;target=QRectF(self.buttons[page].geometry())
+        lay=self.layout()
+        if lay:lay.activate()
+        self.page=page;target=QRectF(self.buttons[page].geometry())
         self.animation.stop();self._from=QRectF(self.pill);self._to=target
         if animate and self.isVisible() and not self.pill.isEmpty():self.animation.start()
         else:self.pill=target;self.update()
@@ -74,12 +79,17 @@ class CardDeck(QWidget):
     def set_page(self,page,animate=True):
         self.page=page
         if page not in self.pages:
-            content=Announcement(self.reset_snapshot,self.error,self.reset_busy,with_refresh=False,dense=True) if page=='reset' else TokenChartCard(self.snapshot,period=self.token_range)
-            if page=='tokens':content.rangeChanged.connect(self.token_range_changed.emit)
-            else:content.expand.connect(self.reset_details_requested.emit)
+            if page=='reset':
+                announcement=Announcement(self.reset_snapshot,self.error,self.reset_busy,with_refresh=False,dense=True)
+                announcement.expand.connect(self.reset_details_requested.emit)
+                content=announcement
+            else:
+                chart=TokenChartCard(self.snapshot,period=self.token_range)
+                chart.rangeChanged.connect(self.token_range_changed.emit)
+                content=chart
             content.setFixedHeight(78);self.pages[page]=content;self.stack.addWidget(content)
         self.content=self.pages[page];self.stack.setCurrentWidget(self.content);self.tabs.select(page,animate)
-        if page=='tokens' and animate:self.content.plot.begin_reveal();self.content.plot.start_reveal()
+        if page=='tokens' and animate and hasattr(self.content, 'plot'):self.content.plot.begin_reveal();self.content.plot.start_reveal()
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         paint_deck_surface(p,QRectF(self.rect()))

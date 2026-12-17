@@ -1,4 +1,4 @@
-"""One-shot local paint progress; static labels and axes stay readable."""
+from typing import Any, cast
 from PySide6.QtCore import QObject,QVariantAnimation,QEasingCurve,QPointF,Qt,QRectF
 from PySide6.QtGui import QPixmap,QPainter,QColor
 
@@ -8,6 +8,16 @@ class RasterChart:
     Two small DPR-aware rasters per visible plot, never a sequence of frames.
     Geometry/data revisions invalidate them; elapsed animation time does not.
     """
+    reveal: 'ChartReveal'
+    points: list[Any]
+    trace_color: str
+    def devicePixelRatioF(self) -> float: ...
+    def width(self) -> int: ...
+    def height(self) -> int: ...
+    def render_layers(self, p: Any, dynamic: Any) -> None: ...
+    def chart_rect(self) -> QRectF: ...
+    def chart_mode(self) -> str: ...
+
     def invalidate_layers(self):self._layer_key=None
     def ensure_layers(self):
         ratio=self.devicePixelRatioF();key=(self.width(),self.height(),ratio)
@@ -26,7 +36,7 @@ class RasterChart:
         # Independent of cache construction, safe during layout preparation.
         return self.chart_rect().adjusted(-3,-3,3,3).toAlignedRect()
     def paint_layers(self):
-        self.ensure_layers();p=QPainter(self);p.drawPixmap(0,0,self._layers[0])
+        self.ensure_layers();p=QPainter(cast(Any, self));p.drawPixmap(0,0,self._layers[0])
         chart=self.chart_rect();progress=self.reveal.progress
         if self.chart_mode()=='bars':
             if progress>0:
@@ -35,10 +45,11 @@ class RasterChart:
         elif self.points:
             curve=getattr(self,'curve',None)
             head=curve.head(progress) if curve is not None else trace_head(self.points,progress)
-            p.save();p.setClipRect(QRectF(chart.left()-2,chart.top()-3,max(0,head.x()-chart.left()+2),chart.height()+6))
-            p.drawPixmap(0,0,self._layers[1]);p.restore()
-            if progress>0:
-                p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(self.trace_color));p.drawEllipse(head,2,2)
+            if head is not None:
+                p.save();p.setClipRect(QRectF(chart.left()-2,chart.top()-3,max(0,head.x()-chart.left()+2),chart.height()+6))
+                p.drawPixmap(0,0,self._layers[1]);p.restore()
+                if progress>0:
+                    p.setRenderHint(QPainter.RenderHint.Antialiasing);p.setPen(Qt.PenStyle.NoPen);p.setBrush(QColor(self.trace_color));p.drawEllipse(head,2,2)
 
 class ChartReveal(QObject):
     def __init__(self,widget):

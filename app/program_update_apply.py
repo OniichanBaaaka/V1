@@ -35,6 +35,9 @@ class ProgramInstaller(Installer):
         self.job=ProgramApplyJob(self.source,self,startup=self.startup.isChecked());self.job.progress.connect(self.status.setText);self.job.done.connect(self.finished);self.job.failed.connect(self.failed);self.job.start()
 
 def main():
-    app=QApplication.instance() or QApplication(sys.argv);app.setQuitOnLastWindowClosed(True)
+    app=QApplication.instance()
+    if not isinstance(app, QApplication):
+        app=QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(True)
     window=ProgramInstaller(Path(sys.executable).resolve().parent);window.setWindowTitle('白龙桌宠 · 程序更新 '+VERSION);window.show()
     return app.exec()

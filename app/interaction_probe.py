@@ -16,8 +16,11 @@ def run(output):
     from desktop_services import all_items
     from desktop_core import VERSION
     from native_coordinates import client_position
-    app=QApplication.instance() or QApplication([]);app.setQuitOnLastWindowClosed(False)
+    app=QApplication.instance()
+    if not isinstance(app, QApplication):app=QApplication([])
+    app.setQuitOnLastWindowClosed(False)
     class ProbePet(DesktopPet):
+        probe_menus: int = 0
         def context_menu(self,point):self.probe_menus+=1
     pet=ProbePet(monitor=False);pet.probe_menus=0;pet.tick.stop();pet.motion_timer.stop()
     pet.apply_settings(dict(wandering=False,random_actions=False,on_top=False,sound=False,drag_physics=False,no_move=False,mouse_through=False),save=False)
@@ -26,13 +29,14 @@ def run(output):
     u.ClientToScreen.argtypes=[w.HWND,ctypes.POINTER(w.POINT)];u.ClientToScreen.restype=w.BOOL
     u.GetClientRect.argtypes=[w.HWND,ctypes.POINTER(w.RECT)];u.GetClientRect.restype=w.BOOL
     u.SendMessageW.argtypes=[w.HWND,w.UINT,w.WPARAM,w.LPARAM];u.SendMessageW.restype=ctypes.c_ssize_t
-    hwnd=int(pet.winId());rect=w.RECT();assert u.GetClientRect(hwnd,ctypes.byref(rect))
+    hwnd=pet.winId();rect=w.RECT();assert u.GetClientRect(hwnd,ctypes.byref(rect))
     pw,ph=rect.right,rect.bottom
     records=[];painted=0;body=0;clear=0
     def packed(x,y):return (x&0xffff)|((y&0xffff)<<16)
     def native_hit(x,y):
         p=w.POINT(round(x*pw/pet.width()),round(y*ph/pet.height()));assert u.ClientToScreen(hwnd,ctypes.byref(p))
         logical=client_position(hwnd,p.x,p.y,pet.width(),pet.height())
+        assert logical is not None
         result=u.SendMessageW(hwnd,0x84,0,packed(p.x,p.y))
         expected=pet.alpha_hit(*logical)
         assert (result!=-1)==expected,(logical,result,expected)
@@ -44,8 +48,16 @@ def run(output):
         for item in items:
             with Image.open(pet.asset_path(item)) as image:
                 frames=[0]
-                if item['id'] in {pet.idles[0]['id'],pet.manifest.get('dragAnimation',{}).get('id'),pet.manifest.get('landingAnimation',{}).get('id')}:
-                    frames=sorted({0,image.n_frames//2,image.n_frames-1})
+                sample_ids = set()
+                if pet.idles and isinstance(pet.idles[0], dict):
+                    sample_ids.add(pet.idles[0].get('id'))
+                for k in ('dragAnimation', 'landingAnimation'):
+                    anim = pet.manifest.get(k)
+                    if isinstance(anim, dict):
+                        sample_ids.add(anim.get('id'))
+                if isinstance(item, dict) and item.get('id') in sample_ids:
+                    n_frames=int(getattr(image,'n_frames',1))
+                    frames=sorted({0,n_frames//2,n_frames-1})
                 for index in frames:
                     image.seek(index);rgba=image.convert('RGBA').resize((256,256))
                     frame=QImage(rgba.tobytes(),256,256,1024,QImage.Format.Format_RGBA8888).copy()

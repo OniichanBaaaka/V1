@@ -70,7 +70,7 @@ class DetailsTabs(QTabWidget):
         elif snapshot.get('unavailable'):card.text(tr('Token 用量统计暂不可用，请点击顶部刷新重试。'),warning=True)
         else:
             card.add_metric(snapshot.get('month','')+tr(' 累计'),f"{snapshot.get('total',0):,}",'tokens')
-            card.text(tr(today_tokens(snapshot)['description']),size=11,muted=True)
+            card.text(tr(str(today_tokens(snapshot)['description'])),size=11,muted=True)
             if snapshot.get('partial'):card.text(tr('部分日志暂不可读，当前用量统计可能不完整。'),size=11,warning=True)
         card=self.card(tokens,tr('图表与统计口径'))
         card.text(tr('全部 / 近30天 / 近7天：用量柱状图。\n今日00–24时：每小时消耗曲线，非累计值。\n悬停图表可查看精确日期与用量。'),size=11,muted=True)
@@ -123,12 +123,13 @@ class DetailsTabs(QTabWidget):
         if frame is None and old is not None and self.isVisible() and motion_enabled():
             frame=self._page_fade.snapshot(old)
         self._page_fade.clear()
-        if frame is None or new is None or not self.isVisible() or not motion_enabled():return
+        if frame is None or new is None or not self.isVisible() or not motion_enabled() or not self._page_stack:return
         self._page_fade.hold(frame,self._page_stack.rect())
         widgets=[new]+new.findChildren(QWidget)
         for widget in reversed(widgets):
             widget.ensurePolished()
-            if widget.layout():widget.layout().activate()
+            lay=widget.layout()
+            if lay:lay.activate()
         QApplication.sendPostedEvents(None,QEvent.Type.LayoutRequest)
         target=self._page_fade.snapshot(new)
         self._page_fade.present(frame,target,self._page_stack.rect(),direction=1 if index>previous else -1)

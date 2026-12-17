@@ -21,13 +21,13 @@ class ContinuousWork:
             return (e and e['state'] in ACTIVE and reactions.fresh(e,now) and
                     (e['state']=='thinking' or now-e['received']<=90))
         cached=reactions.sessions.get(self.current.session) if self.current else None
-        can_reuse=not self.current or (eligible(cached) and cached.get('turn')==self.current.turn)
+        can_reuse=not self.current or (eligible(cached) and cached is not None and cached.get('turn')==self.current.turn)
         # Throttle ordinary labels, never reuse an active result after a
         # terminal state, expired lease, or a new turn invalidated its identity.
         if now<self.next_check and can_reuse:return self.current
         self.next_check=now+.15
         held=reactions.sessions.get(self.owner.session) if self.owner else None
-        if not eligible(held) or self.owner and held.get('turn')!=self.owner.turn:held=None
+        if not eligible(held) or (held is not None and self.owner and held.get('turn')!=self.owner.turn):held=None
         event=held or next((e for e in reversed(reactions.sessions.values()) if eligible(e)),None)
         if event is None:self.candidate=None;self.current=None;return None
         selected=classify(event,reactions.action_ids)

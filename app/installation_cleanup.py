@@ -1,6 +1,7 @@
 """Explicit, previewed cleanup; retain current, two recent versions and running binaries."""
 from pathlib import Path
 import json,shutil
+from typing import Any
 from deployment_state import owned_destination
 from PySide6.QtCore import QThread,Signal
 
@@ -14,9 +15,10 @@ class CleanupJob(QThread):
 def cleanup_plan(root):
     import psutil
     from installer import read_manifest
-    root=Path(root).resolve();m=read_manifest(root)
-    keep={m.get('current',''),*m.get('pinnedVersions',[])}
-    recent=0;seen={m.get('current','').split('-')[0]}
+    root=Path(root).resolve();m: dict[str, Any]=read_manifest(root)
+    cur=str(m.get('current') or '')
+    keep={cur,*m.get('pinnedVersions',[])}
+    recent=0;seen={cur.split('-')[0]}
     for name in m['versions']:
         path=owned_destination(root,name)
         version=name.split('-')[0]
@@ -56,13 +58,16 @@ def cleanup(root,data_root,approved):
         if any((root/n).exists() for n in ('deployment-journal.json','maintenance-journal.json','uninstall-pending.json')):raise OSError('有未完成的维护事务，请先恢复')
         current=cleanup_plan(root)
         if current!=approved:raise OSError('安装版本发生变化，请重新预览')
-        m=read_manifest(root);removed=[]
+        m: dict[str, Any]=read_manifest(root);removed=[]
+        versions_list: list[Any]=m.get('versions') or []
+        shared_assets: dict[str, Any]=m.get('sharedAssets') or {}
         for name in approved['versions']:
             folder=owned_destination(root,name)
             if folder.exists():
                 if any(p.is_symlink() or p.is_junction() for p in folder.rglob('*')):raise ValueError('版本中存在链接，停止清理')
                 shutil.rmtree(folder)
-            m['versions'].remove(name);m.get('sharedAssets',{}).pop(name,None);write_manifest(m,root);removed.append(name)
+            if name in versions_list:versions_list.remove(name)
+            shared_assets.pop(name,None);write_manifest(m,root);removed.append(name)
         for name in approved['backups']:
             p=root/'deployment-backups'/name
             if p.parent.resolve()!=root/'deployment-backups' or p.is_symlink() or p.is_junction():raise ValueError('备份路径无效')

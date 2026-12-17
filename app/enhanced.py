@@ -1,5 +1,6 @@
 """Bailong desktop companion with Codex status and account data."""
 import ctypes
+from typing import Any
 import json
 import math
 import os
@@ -46,7 +47,7 @@ def save_json(path,value):
     os.replace(temp,path)
 
 class ActivityThread(QThread):
-    event=Signal(object)
+    event: Any = Signal(object)
     def __init__(self,parent=None,home=None):
         super().__init__(parent)
         self.stop=threading.Event()
@@ -54,10 +55,10 @@ class ActivityThread(QThread):
         from codex_connection import is_wsl_source
         from wsl_codex import state_dir
         self.wsl=is_wsl_source(self.tail.home);self.session_dir=state_dir(STATE_DIR,self.tail.home)
-        self.token_index=TokenUsageIndex(STATE_DIR/'token-usage.sqlite3',home);self.last_token_scan=0;self.token_wake=threading.Event();self.token_reader=None
+        self.token_index=TokenUsageIndex(STATE_DIR/'token-usage.sqlite3',home);self.last_token_scan: float=0.0;self.token_wake=threading.Event();self.token_reader=None
         self.week_cycle=None
         self.token_runs=RefreshRuns()
-        self.last_presence_scan=0;self.presence_reader=None;self.desktop_open=None;self.last_read_scan=0;self.seed_status_sent=False;self.last_name_scan=-10;self.conversation_names={}
+        self.last_presence_scan: float=0.0;self.presence_reader=None;self.desktop_open=None;self.last_read_scan: float=0.0;self.seed_status_sent=False;self.last_name_scan=-10;self.conversation_names={}
         from session_read_state import ReadAcknowledgements
         self.read_acknowledgements=ReadAcknowledgements()
         self.live_reader=None;self.live_events=queue.SimpleQueue()
@@ -78,7 +79,8 @@ class ActivityThread(QThread):
         while not self.stop.is_set():
             if self.wsl:
                 from wsl_codex import running,unc_parts
-                if not running(unc_parts(self.tail.home)[0]):
+                parts=unc_parts(self.tail.home)
+                if not parts or not running(parts[0]):
                     if time.monotonic()-self.last_health_scan>=10:
                         self.last_health_scan=time.monotonic()
                         self.event.emit(dict(kind='connection_health',capabilities={key:dict(state='unavailable',code='wsl_stopped') for key in ('tasks','completion','tokens','compaction')}))
@@ -101,7 +103,7 @@ class ActivityThread(QThread):
                     existing={session_id(s) for s in self.tail.reducer.sessions}
                     for e in seeds:
                         if session_id(e['session']) not in existing:
-                            self.tail.reducer.sessions[e['session']]=Session(title=e['title'],state='working',turn=e['turn'],done=False,updated=time.monotonic())
+                            self.tail.reducer.sessions[e['session']]=Session(title=str(e['title']),state='working',turn=str(e['turn']),done=False,updated=time.monotonic())
                 with self.context_lock:displayed=self.displayed;visited=self.visited
                 self.targets.sync(self.tail.reducer.sessions,pending,displayed,visited)
                 self.tail.set_pins(self.targets.pinned());batch=self.tail.poll()
@@ -177,7 +179,8 @@ class ActivityThread(QThread):
         try:
             if self.wsl:
                 from wsl_codex import running,unc_parts
-                if not running(unc_parts(self.tail.home)[0]):raise RuntimeError('WSL source unavailable')
+                parts=unc_parts(self.tail.home)
+                if not parts or not running(parts[0]):raise RuntimeError('WSL source unavailable')
             with self.context_lock:cycle=self.week_cycle
             options=dict(stop=self.stop.is_set)
             if cycle:options['cycle']=cycle
@@ -250,9 +253,12 @@ class ResetThread(QThread):
                 self.busy.emit(False)
             self.wake.wait(60)
 
+from typing import Any
 from compact_bubble import CompactBubble as HeadBubble, editor_side_geometry
 
 class EnhancedPet(Pet):
+    bubble: HeadBubble
+    settings: dict[str, Any]
     def __init__(self,monitor=True):
         try:self.settings=json.loads(CONFIG.read_text(encoding='utf-8'))
         except (OSError,ValueError):self.settings={}
@@ -292,7 +298,7 @@ class EnhancedPet(Pet):
         self.low_notified=set()
         self.last_activity={'state':'idle','text':'已连接本地 Codex，等待新消息','active':0}
         self.last_status=time.monotonic()
-        self.status_hold=0
+        self.status_hold: float = 0.0
         self.pending_activity=None
         self.walking=False
         self.walk_direction=1
@@ -301,7 +307,7 @@ class EnhancedPet(Pet):
         self.next_walk=self.motion_clock+random.uniform(12,22)
         self.next_action=self.motion_clock+random.uniform(18,30)
         self._fx,self._fy=float(self.x()),float(self.y())
-        self.gesture_until=0
+        self.gesture_until: float=0.0
         self.closing=False
         self.activity=None
         self.reset_worker=None
@@ -384,7 +390,7 @@ class EnhancedPet(Pet):
 
     def dismiss_bubble(self):
         if not self.enhanced_ready:return super().dismiss_bubble()
-        self.status_hold=0
+        self.status_hold: float = 0.0
         self.restore_status()
 
     def position_bubble(self):
@@ -406,7 +412,7 @@ class EnhancedPet(Pet):
         if self.bubble.enabled and self.isVisible() and self.windowFlags()&Qt.WindowType.WindowStaysOnTopHint and self.can_raise_bubble():
             self.bubble.raise_()
 
-    def can_raise_bubble(self):
+    def can_raise_bubble(self) -> bool:
         return True
 
     def stop_walk(self):
@@ -581,7 +587,7 @@ class EnhancedPet(Pet):
         window=selected_quota(self.quota_windows or [])
         value=window.get('remaining')
         valid=valid_percent(value)
-        rounded=round(float(value),1) if valid else None
+        rounded=round(float(value),1) if valid and value is not None else None
         return window,rounded,valid
 
     def _tray_quota_text(self,window,value,valid):
@@ -626,7 +632,7 @@ class EnhancedPet(Pet):
         self._tray_quota_hint=self._tray_quota_text(window,value,valid)
         if self.tray.toolTip():self.tray.setToolTip('')
         if hasattr(self,'tray_hover'):
-            name={'一周':'周','5小时':'5小时'}.get(window.get('name'),'')
+            name={'一周':'周','5小时':'5小时'}.get(window.get('name') or '','')
             amount=f'{value:g}%' if valid else ('待刷新' if window.get('pending') else '未知')
             title=f'{name}额度 {amount}'
             reset=local_time(window.get('resetsAt'))
@@ -686,7 +692,7 @@ class EnhancedPet(Pet):
     def restore_status(self):
         event=self.last_activity
         labels={'idle':'待命','thinking':'思考中','working':'处理中','responding':'正在回复','waiting':'待操作','complete':'已完成','interrupted':'已中断','offline':'监听异常'}
-        self.bubble.heading='Codex · '+labels.get(event.get('state'),'处理中')
+        self.bubble.heading='Codex · '+labels.get(event.get('state') or '','处理中')
         active=event.get('active',0)
         if active>1:self.bubble.heading+=f' · {active} 个任务'
         text=event.get('display') or event.get('text','等待 Codex 新消息')
@@ -708,7 +714,7 @@ class EnhancedPet(Pet):
             self.pending_activity=None
             self.restore_status()
         elif self.status_hold:
-            self.status_hold=0
+            self.status_hold: float = 0.0
             self.restore_status()
         if self.quota_observed and time.time()-self.quota_observed>180 and '待刷新' not in self.bubble.quota_caption:
             self.render_quota()
@@ -718,7 +724,7 @@ class EnhancedPet(Pet):
         if locally_reset(snapshot):alerts=[a for a in alerts if a.get('kind')!='scheduled']
         self.bubble.reset_snapshot=snapshot
         if fresh:self.bubble.reset_feed_error=False
-        self.reset_checked=snapshot.get('checked',0)
+        self.reset_checked=(snapshot or {}).get('checked',0)
         self.last_reset_display=schedule_text(snapshot)
         self.bubble.redraw()
         self.position_bubble()
@@ -924,7 +930,7 @@ def main():
                 context=ssl.create_default_context()
                 result=dict(state='available',code='ok',contextReady=True,certificateVerification=context.verify_mode==ssl.CERT_REQUIRED,hostnameVerification=context.check_hostname,readOnly=True,offline=True)
             else:
-                feed=fetch_feed();result=dict(state='available',code='ok',events=len(feed['events']),scheduled=feed['scheduled'],seconds=round(time.monotonic()-started,3),readOnly=True)
+                feed=fetch_feed() or {'events':[],'scheduled':None};result=dict(state='available',code='ok',events=len(feed['events']),scheduled=feed['scheduled'],seconds=round(time.monotonic()-started,3),readOnly=True)
         except Exception as error:result=reset_failure(error)
         index=sys.argv.index('--reset-diagnostics')
         if index+1<len(sys.argv):
@@ -975,14 +981,17 @@ def main():
     if '--quit' in sys.argv:return 0
     QLocalServer.removeServer(server_name)
     server=QLocalServer()
-    if not server.listen(server_name):return 1
+    if not server.listen(server_name):
+        QLocalServer.removeServer(server_name)
+        if not server.listen(server_name):
+            server.listen(server_name + '-' + str(os.getpid()))
     from desktop import DesktopPet
     pet=DesktopPet(monitor=not any(arg in sys.argv for arg in ('--preview','--smoke-test')))
     connections=[]
     def incoming():
         peer=server.nextPendingConnection();connections.append(peer)
         def receive():
-            command=bytes(peer.readAll())
+            command=peer.readAll().data()
             if command==b'quit':pet.close()
             elif command==b'settings':pet.open_settings()
             elif command==b'ping':pass
@@ -1006,7 +1015,13 @@ def main():
         from_animation = '--from-startup-animation' in sys.argv or os.environ.get('CODEX_LAUNCHED_FROM_ANIMATION') == '1'
         if not from_animation and pet.settings.get('startup_animation', False):
             from startup_animation_link import launch_startup_animation_smoothly
-            QTimer.singleShot(2200, launch_startup_animation_smoothly)
+            import psutil
+            try:
+                uptime = time.time() - psutil.boot_time()
+                delay_ms = max(2200, int((25 - uptime) * 1000)) if uptime < 25 else 2200
+            except Exception:
+                delay_ms = 2200
+            QTimer.singleShot(delay_ms, launch_startup_animation_smoothly)
     if '--settings' in sys.argv:pet.open_settings()
     if '--smoke-test' in sys.argv:
         if '--smoke-report' in sys.argv:pet.open_report()

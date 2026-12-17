@@ -17,6 +17,7 @@ class UpdateJob(QThread):
                     now=time.monotonic()
                     if phase!=last[1] or now-last[0]>=.12 or n==total:
                         last[:]=[now,phase];self.progress.emit(n,total,phase)
+                animation=None
                 if self.release.animation_catalog:
                     from animation_updates import stage
                     from pet import ROOT
@@ -79,13 +80,13 @@ class UpdateController(QObject):
             self.job.cancel.set();self.publish(message='正在暂停，已下载的内容会保留…')
     def _result(self,value):
         if self.closing:return
-        if self.job.release is None:
+        if not self.job or self.job.release is None:
             if self.state.get('latest')!=value.version:self.state['downloaded']=0
             self.release=value;cmp=(version_tuple(value.version)>version_tuple(self.current))-(version_tuple(value.version)<version_tuple(self.current))
             message='发现新版本，可查看说明后下载并安装' if cmp>0 else '已是最新公开版本' if cmp==0 else '本机版本较新，公开稳定版为 '+value.version
             self.publish(phase='available' if cmp>0 else 'current',message=message,latest=value.version,notes=value.notes,total=value.size,checked=time.time(),url=value.url,package_kind=value.kind,package_animation=bool(value.animation_info_url),package_reason=value.reason)
         else:
-            if self.release.kind=='animation':
+            if self.release and self.release.kind=='animation':
                 self.publish(phase='pending',message='动画补丁已校验，等待当前动作结束后切换…')
                 if self.install_requested:self.animationReady.emit(value)
                 return

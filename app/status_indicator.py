@@ -103,9 +103,17 @@ class StatusIndicator(QWidget):
         self.waiting=max(0,count) if isinstance(count,(int,float)) else 0
         if self.is_busy():
             self.completed=False
+            self.completed_at=None
             if not was_busy:self.busy_since=self.clock()
         elif self.state in ('offline','interrupted'):
             self.completed=False
+            self.completed_at=None
+        elif was_busy and not self.is_busy():
+            self.completed=True
+            if not self.completed_at:self.completed_at=self.clock()
+        elif self.state=='complete':
+            self.completed=True
+            if not self.completed_at:self.completed_at=self.clock()
         self._sync();self.update()
 
     def notify_complete(self,event):

@@ -90,6 +90,7 @@ def stage_program(release,cache,app_root,progress=lambda *a:None,cancel=lambda:F
                 target_catalog=small('app/material_catalog.json')
                 tier=target_catalog['tiers']['light']
                 if target_catalog.get('schema')!=1 or tier.get('id')!=release.material_id or not 1<=len(tier['files'])<=128:raise UpdateError('目标素材目录无效')
+            if not tier:raise UpdateError('目标素材目录无效')
             media={PREFIX+f['path']:dict(bytes=f['bytes'],sha256=f['sha256']) for f in tier['files']}
             if {n:f for n,f in files.items() if n.startswith(PREFIX)}!=media:raise MaterialMismatch('程序包素材清单变化，需使用完整安装包')
             core={n:f for n,f in files.items() if n not in media}

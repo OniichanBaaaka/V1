@@ -42,8 +42,9 @@ class SlidingSegments(QWidget):
         if not 0<=index<len(self.items):return
         if index==self._index and animate and not self.pill.isEmpty():
             for key,b in self.buttons.items():b.setChecked(key==self.currentData())
-            return
-        changed=index!=self._index;self._index=index;self.layout().activate()
+        changed=index!=self._index;self._index=index
+        lay=self.layout()
+        if lay:lay.activate()
         target=QRectF(self.buttons[self.currentData()].geometry());self.animation.stop()
         if animate and changed and self.isVisible() and not self.pill.isEmpty() and motion_enabled():
             self.animation.setStartValue(QRectF(self.pill));self.animation.setEndValue(target);self.animation.start()

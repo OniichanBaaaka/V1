@@ -1,5 +1,5 @@
 """Timezone management for desktop pet display."""
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, tzinfo
 import re
 from i18n import get_language, LANG_VI, LANG_EN, LANG_ZH
 
@@ -24,10 +24,10 @@ TIMEZONE_CHOICES = [
 ]
 
 _ACTIVE_KEY = "UTC+8"
-_ACTIVE_TZ = timezone(timedelta(hours=8))
+_ACTIVE_TZ: tzinfo = timezone(timedelta(hours=8))
 
 
-def resolve_timezone(tz_key: str = "system") -> timezone:
+def resolve_timezone(tz_key: str = "system") -> tzinfo:
     """Resolve a timezone key into a datetime.timezone object."""
     if not tz_key or tz_key in ("system", "auto"):
         tz = datetime.now().astimezone().tzinfo
@@ -48,7 +48,7 @@ def set_active_timezone(tz_key: str) -> None:
     _ACTIVE_TZ = resolve_timezone(_ACTIVE_KEY)
 
 
-def get_active_timezone() -> timezone:
+def get_active_timezone() -> tzinfo:
     """Get active datetime.timezone."""
     return _ACTIVE_TZ
 
@@ -58,7 +58,7 @@ def get_active_timezone_key() -> str:
     return _ACTIVE_KEY
 
 
-def get_timezone_display(tz_key: str = None) -> str:
+def get_timezone_display(tz_key: str | None = None) -> str:
     """Get formatted timezone suffix string for display."""
     key = tz_key or _ACTIVE_KEY
     lang = get_language()

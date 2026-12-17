@@ -4,7 +4,13 @@ from PIL import Image
 from stream_player import StreamPlayer,PreparedSegment
 from decode_runtime import STATS,opened
 
+from typing import Any
+
 class SustainedPlayback:
+    phase: Any = None
+    owner: Any = None
+    profile: Any = None
+    variant: Any = None
     def __init__(self):
         self.phase=None;self.owner=None;self.profile=None;self.cycles=0;self.exit_requested=False;self.hard_exit_requested=False
         self.warm_stop=None;self.warmer=None;self.warm_ready=threading.Event();self.error=None;self.tail=None

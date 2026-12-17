@@ -4,6 +4,7 @@ import copy
 import json
 import time
 import uuid
+from typing import Any
 from pathlib import Path
 from PySide6.QtCore import Qt,Signal,QTimer,QUrl
 from PySide6.QtGui import QTextCursor,QDesktopServices
@@ -168,6 +169,7 @@ class ProviderDialog(QDialog):
             self.add()
             for key,value in entered.items():self.fields[key].setText(value)
             self.timeout.setValue(timeout)
+        if not self.current:return
         candidate=copy.deepcopy(self.config)
         current=next(p for p in candidate['providers'] if p['id']==self.current['id'])
         current.update(normalized)
@@ -209,6 +211,7 @@ class ChatInput(QPlainTextEdit):
             self._update_placeholder()
 
 class ChatWindow(QWidget):
+    session: dict[str, Any]
     def __init__(self,pet,root,embedded=False):
         super().__init__(pet,Qt.WindowType.Widget if embedded else Qt.WindowType.Window);self.pet=pet;self.embedded=embedded;self.root=Path(root);self.character=str(pet.settings.get('character','builtin'))
         self.store=SessionStore(root,self.character);self.session=self.store.sessions[0] if self.store.sessions else self.store.new()
@@ -263,9 +266,13 @@ class ChatWindow(QWidget):
                 self.transcript.setPlainText(text);METRICS.add('chat_full_reset')
             self._rendered_text=text;self._rendered_session=self.session['id']
             bar.setValue(bar.maximum() if at_end else scroll)
-    def render(self):
+    def render(self, *args, **kwargs):
+        if args or kwargs:
+            return super().render(*args, **kwargs)
         self.stream_timer.stop();self._stream_pending.clear();self._typewriter_queue.clear()
-        text='\n\n'.join(((tr('我') if m['role']=='user' else tr('白龙')))+'：\n'+m['content'] for m in self.session['messages'])
+        messages_raw = self.session.get('messages')
+        messages_list: list[dict[str, Any]] = messages_raw if isinstance(messages_raw, list) else []
+        text='\n\n'.join(((tr('我') if m.get('role')=='user' else tr('白龙')))+'：\n'+str(m.get('content') or '') for m in messages_list)
         if self.busy:text+='\n\n'+tr('白龙')+'：\n'+self.partial
         self._replace_text(text)
         self.send_button.setEnabled(not self.busy);self.retry_button.setEnabled(not self.busy);self.stop_button.setEnabled(self.busy)

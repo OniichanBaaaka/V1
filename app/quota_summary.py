@@ -21,7 +21,9 @@ def quota_color(item):
             if remaining<=end:
                 fraction=max(0.,min(1.,(remaining-start)/(end-start)))
                 a,b=QColor(left),QColor(right)
-                return QColor(*(round(x+(y-x)*fraction) for x,y in zip(a.getRgb()[:3],b.getRgb()[:3])))
+                return QColor(round(a.red()+(b.red()-a.red())*fraction),
+                              round(a.green()+(b.green()-a.green())*fraction),
+                              round(a.blue()+(b.blue()-a.blue())*fraction))
         return QColor(QUOTA_WEEK)
     return QColor(QUOTA_LOW if item['low'] else QUOTA_WEEK if item['name']=='一周' else QUOTA_FIVE)
 
@@ -178,12 +180,12 @@ class TodayTokens(QWidget):
     def __init__(self,snapshot,parent=None,selected=False):
         super().__init__(parent);self.setObjectName('today_tokens');self.setFixedHeight(self.HEIGHT);self.data=today_tokens(snapshot)
         self.hovered=False;self.pressed=False;self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.selected=None;self.set_selected(selected);self.setAccessibleDescription(self.data['description'])
+        self.selected=None;self.set_selected(selected);self.setAccessibleDescription(str(self.data['description']))
     def set_selected(self,value):
         value=bool(value)
         if value==self.selected:return
         self.selected=value
-        self.setAccessibleName('今日 Token '+self.data['display']+'；'+('当前显示今日24小时曲线' if value else '点击查看今日24小时曲线'))
+        self.setAccessibleName('今日 Token '+str(self.data['display'])+'；'+('当前显示今日24小时曲线' if value else '点击查看今日24小时曲线'))
         self.update()
     def enterEvent(self,event):self.hovered=True;self.update();super().enterEvent(event)
     def leaveEvent(self,event):self.hovered=False;self.update();super().leaveEvent(event)
@@ -198,6 +200,6 @@ class TodayTokens(QWidget):
         p.setBrush(QColor('#e6dcec' if self.pressed else '#e8def0' if self.selected else '#eee7f3' if self.hovered else '#f5f2f7'));p.drawRoundedRect(QRectF(self.rect()),6,6)
         p.setPen(MUTED);p.setFont(font(10));p.drawText(QRectF(8,0,80,self.height()),Qt.AlignmentFlag.AlignVCenter,tr('今日 Token'))
         p.setFont(font(12,True));p.setPen(INK)
-        value=tr(self.data['display'])+((' '+tr('部分')) if self.data['partial'] else '')
+        value=tr(str(self.data['display']))+((' '+tr('部分')) if self.data['partial'] else '')
         p.drawText(QRectF(92,0,self.width()-140,self.height()),Qt.AlignmentFlag.AlignVCenter,value)
-        p.setPen(QColor('#75618d') if self.selected else MUTED);p.setFont(font(10,self.selected));p.drawText(QRectF(self.width()-45,0,37,self.height()),Qt.AlignmentFlag.AlignVCenter|Qt.AlignmentFlag.AlignRight,'24h ›')
+        p.setPen(QColor('#75618d') if self.selected else MUTED);p.setFont(font(10,bool(self.selected)));p.drawText(QRectF(self.width()-45,0,37,self.height()),Qt.AlignmentFlag.AlignVCenter|Qt.AlignmentFlag.AlignRight,'24h ›')

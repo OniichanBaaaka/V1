@@ -62,14 +62,17 @@ class ChoiceSheet(QFrame):
         self.animation=QVariantAnimation(self);self.animation.setDuration(140);self.animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         self.animation.valueChanged.connect(self.effect.setOpacity);self.animation.finished.connect(self.finished)
     def present(self):
-        host=self.parentWidget();origin=self.owner.mapTo(host,QPoint(0,0))
+        host=self.parentWidget()
+        if host is None:return
+        origin=self.owner.mapTo(host,QPoint(0,0))
         width=min(max(200,self.owner.width()),host.width()-16)
         height=min(12+min(8,self.owner.count())*33+(34 if self.owner.count()>7 else 0),host.height()-16)
         x=max(8,min(origin.x(),host.width()-width-8));y=origin.y()+self.owner.height()+4
         if y+height>host.height()-8:y=max(8,origin.y()-height-4)
         y=max(8,min(y,host.height()-height-8))
         self.setGeometry(x,y,width,height);self.show();self.raise_()
-        QApplication.instance().installEventFilter(self)
+        app=QApplication.instance()
+        if app:app.installEventFilter(self)
         (self.search if self.search.isVisible() else self.list).setFocus()
         self.list.scrollToItem(self.list.currentItem())
         self.effect.setOpacity(0 if motion_enabled() else 1)
@@ -81,7 +84,9 @@ class ChoiceSheet(QFrame):
         self.owner.setCurrentIndex(item.data(Qt.ItemDataRole.UserRole));self.owner.hidePopup()
     def dismiss(self):
         if self.closing:return
-        self.closing=True;QApplication.instance().removeEventFilter(self)
+        self.closing=True
+        app=QApplication.instance()
+        if app:app.removeEventFilter(self)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.animation.stop()
         if self.isVisible() and self.owner.isVisible() and motion_enabled():

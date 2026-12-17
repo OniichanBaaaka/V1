@@ -19,7 +19,7 @@ app=QApplication.instance() or QApplication([])
 
 def settle():
     app.processEvents()
-    for window in app.topLevelWidgets():
+    for window in QApplication.topLevelWidgets():
         transition=getattr(window,'size_transition',None)
         if transition:transition.complete()
     app.processEvents()
@@ -36,6 +36,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(gate.finish(),('task',{'id':'done'}));self.assertTrue(gate.request('click'));self.assertTrue(gate.request('drag'))
     def test_throw_bounces_and_stops_inside_bounds(self):
         x,y,vx,vy=98,30,1500,-400
+        done=False
         for _ in range(160):
             x,y,vx,vy,done=physics_step(x,y,vx,vy,.033,(0,0,100,100))
             self.assertTrue(0<=x<=100 and 0<=y<=100)
@@ -49,7 +50,7 @@ class CoreTests(unittest.TestCase):
         messages=[dict(role='user',content='a'*20),dict(role='assistant',content='b'*20),dict(role='user',content='c'*20)]
         clipped=trim_messages(messages,2,25);self.assertEqual(clipped,[messages[-1]])
         with tempfile.TemporaryDirectory() as folder:
-            a=SessionStore(folder,'a');a.new()['messages'].append(messages[0]);a.save()
+            a=SessionStore(folder,'a');sess=a.new();msgs=sess['messages'];assert isinstance(msgs,list);msgs.append(messages[0]);a.save()
             self.assertEqual(SessionStore(folder,'b').sessions,[])
             self.assertEqual(len(SessionStore(folder,'a').sessions[0]['messages']),1)
     @unittest.skipUnless(os.name=='nt','DPAPI Windows')
@@ -65,10 +66,10 @@ class CoreTests(unittest.TestCase):
             player=StreamPlayer();player.start(path,128);time.sleep(.2)
             self.assertLessEqual(player.frames.qsize(),6)
             # A live scale change must never reinterpret old RGBA bytes as a larger buffer.
-            pixmap,done=player.advance(512);self.assertEqual(pixmap.width(),128)
+            pixmap,done=player.advance(512);self.assertIsNotNone(pixmap);assert pixmap is not None;self.assertEqual(pixmap.width(),128)
             thread=player.thread;player.close()
             from decode_runtime import STATS
-            self.assertTrue(STATS.drain());self.assertFalse(thread.is_alive())
+            self.assertTrue(STATS.drain());self.assertIsNotNone(thread);assert thread is not None;self.assertFalse(thread.is_alive())
     def test_import_validation_rejects_escaping_paths(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);(root/'素材清单.json').write_text(json.dumps(dict(idle=dict(id='a',file='../escape.gif'),variants=[])))
@@ -96,8 +97,15 @@ class CoreTests(unittest.TestCase):
             result=subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(),'-v','error','-loop','1','-i',str(root/'frame.png'),'-t','0.2','-c:v','libvpx-vp9','-pix_fmt','yuva420p','-auto-alt-ref','0','-y',str(source/'idle/a.webm')],capture_output=True,timeout=30,creationflags=0x08000000 if os.name=='nt' else 0)
             self.assertEqual(result.returncode,0,result.stderr.decode('utf-8',errors='replace'))
             key,m=import_character(source,root/'characters')
-            with Image.open(root/'characters'/key/m['idle']['playbackFile']) as converted:
-                rgba=converted.convert('RGBA');self.assertEqual(rgba.getpixel((0,0))[3],0);self.assertGreater(rgba.getpixel((360,360))[3],240)
+            self.assertIsInstance(m,dict);assert isinstance(m,dict)
+            idle_val=m['idle'];self.assertIsInstance(idle_val,dict);assert isinstance(idle_val,dict)
+            pfile=idle_val['playbackFile'];self.assertIsInstance(pfile,str);assert isinstance(pfile,str)
+            with Image.open(root/'characters'/key/pfile) as converted:
+                rgba=converted.convert('RGBA')
+                px0=rgba.getpixel((0,0));self.assertIsInstance(px0,tuple);assert isinstance(px0,tuple)
+                self.assertEqual(px0[3],0)
+                px360=rgba.getpixel((360,360));self.assertIsInstance(px360,tuple);assert isinstance(px360,tuple)
+                self.assertGreater(px360[3],240)
 
 class DesktopUiTests(unittest.TestCase):
     def setUp(self):
@@ -132,7 +140,7 @@ class DesktopUiTests(unittest.TestCase):
             self.pet.animate()
         self.assertEqual(self.pet.mode,'task')
     def test_indicator_updates_even_while_message_is_held(self):
-        self.pet.status_hold=time.monotonic()+30
+        self.pet.status_hold=float(time.monotonic()+30)
         self.pet.on_activity(dict(kind='status',state='working',active=1,text='工作中'))
         self.assertEqual(self.pet.bubble.status_indicator.visual(),'busy')
         self.pet.on_activity(dict(kind='token_usage',snapshot={}))
@@ -144,7 +152,7 @@ class DesktopUiTests(unittest.TestCase):
         with patch.object(self.pet,'notify'),patch.object(self.pet,'refresh_quota'):
             self.pet.on_activity(dict(kind='complete',session='a',turn='1'))
         icon=self.pet.bubble.status_indicator
-        self.pet.status_hold=time.monotonic()+30
+        self.pet.status_hold=float(time.monotonic()+30)
         self.pet.on_activity(dict(kind='status',state='thinking',session='b',user_message=True,active=1))
         self.assertEqual(icon.unread,[('a','1')])
         self.pet.on_activity(dict(kind='status',state='thinking',session='a',user_message=True,active=1))
@@ -155,13 +163,17 @@ class DesktopUiTests(unittest.TestCase):
         self.assertFalse(self.pet.bubble.isVisible())
     def test_nonmodal_settings_and_chat_window_reuse(self):
         with patch('desktop_settings.autostart_enabled',return_value=False):self.pet.open_settings()
+        self.assertIsNotNone(self.pet.settings_dialog);assert self.pet.settings_dialog is not None
         self.assertFalse(self.pet.settings_dialog.isModal())
-        self.pet.open_chat();window=self.pet.chat_window;window.close();self.pet.open_chat();self.assertIs(self.pet.chat_window,window)
+        self.pet.open_chat();window=self.pet.chat_window
+        self.assertIsNotNone(window);assert window is not None
+        window.close();self.pet.open_chat();self.assertIs(self.pet.chat_window,window)
         window.input.setPlainText('不应自动请求');self.assertIsNone(window.stream)
     def test_integrated_pages_stay_interactive_and_follow_topmost_setting(self):
         with patch('desktop_settings.autostart_enabled',return_value=False):self.pet.open_settings()
         self.pet.open_chat();settle()
         for panel in (self.pet.settings_dialog,self.pet.chat_window):
+            self.assertIsNotNone(panel);assert panel is not None
             self.assertIs(panel.parentWidget(),self.pet.bubble.editor_stack);self.assertFalse(panel.isWindow())
         self.assertFalse(self.pet.bubble.windowFlags()&Qt.WindowType.WindowDoesNotAcceptFocus)
         self.assertFalse(self.pet.bubble.windowFlags()&Qt.WindowType.WindowTransparentForInput)
@@ -182,6 +194,7 @@ class DesktopUiTests(unittest.TestCase):
             self.pet.position_bubble();raise_bubble.assert_called_once()
     def test_page_switch_and_status_updates_preserve_drafts_and_editor_position(self):
         self.pet.open_chat();chat=self.pet.chat_window;settle()
+        self.assertIsNotNone(chat);assert chat is not None
         self.pet.bubble.set_quota_busy(True);self.pet.bubble.set_reset_busy(True);self.pet.bubble.set_token_busy(True)
         chat.input.setFocus();QTest.keyClicks(chat.input,'draft text')
         position=self.pet.bubble.pos();stack=self.pet.bubble.editor_stack
@@ -190,10 +203,14 @@ class DesktopUiTests(unittest.TestCase):
         self.assertEqual(self.pet.bubble.pos(),position);self.assertTrue(chat.input.hasFocus())
         self.pet.start_walk();self.assertFalse(self.pet.walking)
         with patch('desktop_settings.autostart_enabled',return_value=False):self.pet.open_settings()
-        settings=self.pet.settings_dialog;settings.tabs.setCurrentIndex(1);settings.fields['move_speed'].setValue(123)
+        settings=self.pet.settings_dialog
+        self.assertIsNotNone(settings);assert settings is not None
+        settings.tabs.setCurrentIndex(1);settings.fields['move_speed'].setValue(123)
         self.pet.open_chat();self.pet.open_settings();self.assertEqual(settings.fields['move_speed'].value(),123)
         self.pet.bubble.show_status();self.pet.open_chat();self.assertEqual(chat.input.toPlainText(),'draft text')
-        chat.provider();provider=chat.provider_dialog;self.assertFalse(provider.isWindow())
+        chat.provider();provider=chat.provider_dialog
+        self.assertIsNotNone(provider);assert provider is not None
+        self.assertFalse(provider.isWindow())
         provider.fields['model'].setText('unsaved-model');self.pet.open_settings();self.pet.open_chat()
         self.assertIs(chat.pages.currentWidget(),chat.provider_page)
         self.assertEqual(provider.fields['model'].text(),'unsaved-model')
@@ -207,19 +224,23 @@ class DesktopUiTests(unittest.TestCase):
         menu.close()
         with patch('desktop_settings.autostart_enabled',return_value=False):
             action.trigger();self.assertIsNone(self.pet.settings_dialog)
-            settle();self.assertTrue(self.pet.settings_dialog.isVisible())
+            settle()
+            self.assertIsNotNone(self.pet.settings_dialog);assert self.pet.settings_dialog is not None
+            self.assertTrue(self.pet.settings_dialog.isVisible())
     def test_alpha_hit_keeps_transparent_corners_clear(self):
         self.assertFalse(self.pet.alpha_hit(0,0));self.assertFalse(self.pet.alpha_hit(-1,-1))
         self.assertTrue(any(self.pet.alpha_hit(x,y) for x in range(20,240,20) for y in range(20,240,20)))
     def test_bubble_refresh_coalesces_requests_without_sound_or_gestures(self):
         self.pet.choose(self.pet.variants[0]);current=self.pet.current;mode=self.pet.mode;status=self.pet.bubble.status
         with patch('enhanced.QuotaWorker') as worker,patch('pet.Pet.play_click_sound') as sound:
-            self.pet.bubble.quota_refresh_button.click();self.pet.refresh_quota()
+            btn = self.pet.bubble.quota_refresh_button
+            self.assertIsNotNone(btn);assert btn is not None
+            btn.click();self.pet.refresh_quota()
             self.assertEqual(worker.call_count,1);self.assertTrue(self.pet.quota_inflight)
-            self.assertFalse(self.pet.bubble.quota_refresh_button.isEnabled())
+            self.assertFalse(btn.isEnabled())
             self.assertIs(self.pet.current,current);self.assertEqual(self.pet.mode,mode);self.assertEqual(self.pet.bubble.status,status);sound.assert_not_called()
-            self.pet.quota_failed('simulated failure');self.assertTrue(self.pet.bubble.quota_refresh_button.isEnabled())
-            self.pet.bubble.quota_refresh_button.click();self.assertEqual(worker.call_count,2)
+            self.pet.quota_failed('simulated failure');self.assertTrue(btn.isEnabled())
+            btn.click();self.assertEqual(worker.call_count,2)
             self.pet.quota_ready([dict(name='一周',remaining=80,resetsAt=None)])
             self.assertFalse(self.pet.bubble.quota_busy);self.assertIs(self.pet.current,current);sound.assert_not_called()
     def test_one_header_refresh_also_requests_reset_without_per_card_button(self):
@@ -246,8 +267,12 @@ class DesktopUiTests(unittest.TestCase):
         self.pet.bubble.toggle_details();settle()
         def button(name):return next(b for b in self.pet.bubble.findChildren(QToolButton) if b.objectName()==name and b.isVisible())
         with patch('desktop_settings.autostart_enabled',return_value=False),patch('desktop.open_codex') as open_codex:
-            button('bubble_settings').click();settle();self.assertTrue(self.pet.settings_dialog.isVisible())
-            button('bubble_chat').click();settle();self.assertTrue(self.pet.chat_window.isVisible())
+            button('bubble_settings').click();settle()
+            self.assertIsNotNone(self.pet.settings_dialog);assert self.pet.settings_dialog is not None
+            self.assertTrue(self.pet.settings_dialog.isVisible())
+            button('bubble_chat').click();settle()
+            self.assertIsNotNone(self.pet.chat_window);assert self.pet.chat_window is not None
+            self.assertTrue(self.pet.chat_window.isVisible())
             button('open_codex').click();deadline=time.monotonic()+2
             while not open_codex.called and time.monotonic()<deadline:app.processEvents();time.sleep(.003)
             open_codex.assert_called_once()
@@ -258,7 +283,7 @@ class StreamTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self,*args):pass
+            def log_message(self,format: str,*args):pass
             def do_POST(self):
                 self.rfile.read(int(self.headers['Content-Length']))
                 self.send_response(200);self.send_header('Content-Type','text/event-stream');self.end_headers()

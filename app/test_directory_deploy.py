@@ -77,6 +77,9 @@ class SourceTests(unittest.TestCase):
         finally:junction.rmdir()
 
 class DirectoryTransactionTests(unittest.TestCase):
+    root: Path
+    payload: Path
+    old: Path
     setUp=transaction_tests.TransactionTests.setUp
     tearDown=transaction_tests.TransactionTests.tearDown
     register=transaction_tests.TransactionTests.register

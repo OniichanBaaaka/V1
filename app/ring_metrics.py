@@ -24,19 +24,20 @@ def dashboard_metrics(windows,tokens=None,now=None):
                            description=f'{name}剩余额度：{display}\n'+account_reset_text(window.get('resetsAt'),now)+'（北京时间）'))
     if not result:
         result.append(dict(id='quota:unknown',kind='quota',icon='calendar',label='额度',progress=None,display='未提供',low=False,description='账户额度尚未提供；空轨道不代表0%。'))
-    known=[w for w in ordered if epoch(w.get('resetsAt'))]
-    target=min(known,key=lambda w:epoch(w['resetsAt'])) if known else None
-    minutes=({'5小时':300,'一周':10080}.get(target.get('name')) or target.get('windowDurationMins')) if target else None
-    if target and isinstance(minutes,(int,float)) and minutes>0:
-        seconds=epoch(target['resetsAt'])-now;progress=max(0,min(1,seconds/(minutes*60)))
+    known=[w for w in ordered if epoch(w.get('resetsAt')) is not None]
+    target=min(known,key=lambda w:epoch(w.get('resetsAt')) or 0.) if known else None
+    minutes=({'5小时':300,'一周':10080}.get(str(target.get('name') or '')) or target.get('windowDurationMins')) if target else None
+    target_epoch=epoch(target.get('resetsAt')) if target else None
+    if target and target_epoch is not None and isinstance(minutes,(int,float)) and minutes>0:
+        seconds=target_epoch-now;progress=max(0.,min(1.,seconds/(minutes*60)))
         display=remaining_time(seconds);description=f"距{target['name']}额度重置：{display}\n时间环表示周期剩余时间比例，随时间减少；不表示剩余额度。\n"+account_reset_text(target['resetsAt'],now)+'（北京时间）'
     else:progress=None;display='时间未提供';description='尚未取得账户额度的重置时间，倒计时暂不可用。'
     result.append(dict(id='reset-time',kind='time',icon='clock',label='距重置',progress=progress,display=display,low=False,description=description))
     current=datetime.fromtimestamp(now);today=current.strftime('%Y-%m-%d')
     valid=bool(tokens and not tokens.get('unavailable') and tokens.get('month')==current.strftime('%Y-%m'))
-    if valid:
+    if valid and tokens is not None:
         days={k:v for k,v in (tokens.get('days') or {}).items() if k<=today and isinstance(v,int) and not isinstance(v,bool) and v>=0}
-        count=days.get(today,0);peak=max(days.values(),default=0);progress=count/peak if peak else 0
+        count=days.get(today,0);peak=max(days.values(),default=0);progress=count/peak if peak else 0.
         display=compact_tokens(count);description=f'今日 Token：{count:,}\n相对本月单日峰值 {peak:,} 的活跃度：{progress:.0%}。\n本机日志；输入含缓存、输出含推理。此环不表示套餐额度。'
         if tokens.get('partial'):description+='\n部分日志暂不可读，显示已有记录。'
     else:progress=None;display='待统计';description='今日 Token 尚未统计；统计完成后显示相对本月单日峰值的活跃度，不表示套餐额度。'

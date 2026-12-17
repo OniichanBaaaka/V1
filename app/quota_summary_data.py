@@ -33,8 +33,7 @@ def quota_items(windows, now=None):
     """At most two windows; an elapsed reset invalidates the old percentage."""
     now = time.time() if now is None else now
     source = [w for w in windows if isinstance(w, dict)] if isinstance(windows, (list, tuple)) else []
-    ordered = sorted(source, key=lambda w: {'5小时': 0, '一周': 1}.get(w.get('name'), 2)
-                     if isinstance(w.get('name'), str) else 2)
+    ordered = sorted(source, key=lambda w: {'5小时': 0, '一周': 1}.get(str(w.get('name') or ''), 2))
     result = []
     seen = set()
     for window in ordered:
@@ -46,12 +45,16 @@ def quota_items(windows, now=None):
         stamp = epoch(window.get('resetsAt'))
         expired = stamp is not None and stamp <= now
         value = window.get('remaining')
-        valid = (isinstance(value, (int, float)) and not isinstance(value, bool)
-                 and 0 <= value <= 100 and math.isfinite(value) and not expired)
-        remaining = float(value) if valid else None
-        display = _percentage(remaining) if valid else '—'
+        if (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and 0 <= value <= 100 and math.isfinite(value) and not expired):
+            valid = True
+            remaining = float(value)
+        else:
+            valid = False
+            remaining = None
+        display = _percentage(remaining) if (valid and remaining is not None) else '—'
         reset_text = ('待刷新' if expired else _countdown(stamp - now)) if stamp is not None else '重置时间未知'
-        description = f'{name}剩余额度：' + (f'{remaining:g}%' if valid else '暂不可用')
+        description = f'{name}剩余额度：' + (f'{remaining:g}%' if (valid and remaining is not None) else '暂不可用')
         if stamp is not None:
             precise = datetime.fromtimestamp(stamp, BEIJING).strftime('%Y-%m-%d %H:%M:%S')
             description += f'\n重置时间：{precise}（北京时间）'
@@ -63,8 +66,8 @@ def quota_items(windows, now=None):
             description += '\n空轨道表示未知，不代表 0%。'
         label = {'5小时': '5h剩余', '一周': '周剩余'}.get(name, name if len(name) <= 5 else name[:4] + '…')
         result.append(dict(id='quota:' + name, name=name, label=label, remaining=remaining,
-                           progress=remaining / 100 if valid else None, display=display,
-                           low=valid and remaining <= 15, expired=expired, reset_at=stamp,
+                           progress=remaining / 100 if (valid and remaining is not None) else None, display=display,
+                           low=bool(valid and remaining is not None and remaining <= 15), expired=expired, reset_at=stamp,
                            reset_text=reset_text, description=description))
         if len(result) == 2:
             break
@@ -83,7 +86,7 @@ def today_tokens(tokens, now=None):
     known = (bool(snapshot) and not snapshot.get('unavailable')
              and snapshot.get('month') == today.strftime('%Y-%m') and isinstance(days, dict))
     count = 0
-    if known:
+    if known and isinstance(days, dict):
         for key, value in days.items():
             if not isinstance(key, str):
                 continue

@@ -60,14 +60,15 @@ def parse_release(data):
     info=next((a for a in assets if a.get('name')==info_name and a.get('state')=='uploaded' and type(a.get('size')) is int and 0<a['size']<=65536),None)
     animation_name=f'bailong-desktop-pet-{version}-animation.json'
     animation=next((a for a in assets if a.get('name')==animation_name and a.get('state')=='uploaded' and type(a.get('size')) is int and 0<a['size']<=131072),None)
-    if not asset and not (program and info) and not animation:raise UpdateError('该版本尚未提供可安装的更新包')
     if program and info:asset=program
     elif animation:asset=animation
+    if not asset:raise UpdateError('该版本尚未提供可安装的更新包')
     size=asset.get('size')
     if type(size) is not int or not 0<size<=MAX_PACKAGE:raise UpdateError('更新文件大小异常')
     digest=str(asset.get('digest') or '').lower();sha=digest[7:] if re.fullmatch(r'sha256:[0-9a-f]{64}',digest) else ''
     checksum=next((a for a in assets if a.get('name')=='SHA256SUMS.txt' and a.get('state')=='uploaded' and 0<a.get('size',0)<=65536),None)
-    result=Release(version,tag,asset['name'],asset_url(asset.get('browser_download_url'),tag,asset['name']),size,sha,str(data.get('body') or '')[:20000],str(data.get('published_at') or ''),asset_url(checksum['browser_download_url'],tag,'SHA256SUMS.txt') if checksum else '')
+    checksum_url=asset_url(checksum['browser_download_url'],tag,'SHA256SUMS.txt') if checksum is not None and 'browser_download_url' in checksum else ''
+    result=Release(version,tag,asset['name'],asset_url(asset.get('browser_download_url'),tag,asset['name']),size,sha,str(data.get('body') or '')[:20000],str(data.get('published_at') or ''),checksum_url)
     if program and info:
         fallback=parse_release(dict(data,assets=[a for a in assets if a is not program and a is not info and a is not animation])) if full_asset else None
         result=replace(result,kind='program',program_info_url=asset_url(info['browser_download_url'],tag,info_name),fallback=fallback)

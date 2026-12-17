@@ -41,7 +41,7 @@ class MaterialController(QObject):
     def _progress(self,n,total,phase):
         if not self.closing:self.publish(phase=phase,downloaded=n,total=total,message='正在下载动画资源…' if phase=='downloading' else '正在迁移并校验动画…' if phase=='moving' else '正在校验素材…')
     def _result(self,tier,root):
-        if self.closing or self.job.cancel.is_set():return
+        if self.closing or not self.job or self.job.cancel.is_set():return
         self.publish(phase='pending',message='素材已就绪，等待当前动作自然结束后切换…');self.ready.emit(tier,root)
     def applied(self):
         if getattr(self,'_move_plan',None):

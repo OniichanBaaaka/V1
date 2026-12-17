@@ -239,7 +239,7 @@ class SettingsDialog(QDialog):
         button=QPushButton(tr('切换到所选角色'));button.clicked.connect(self.switch_character);library.addRow(button)
         button=QPushButton(tr('导入角色文件夹（WebP / GIF / WebM）'));button.clicked.connect(self.import_pack);library.addRow(button)
         tool=QPushButton(tr('WebM 转换工具…'));tool.clicked.connect(self.select_converter);library.addRow(tool)
-        self.actions=QComboBox();library.addRow(tr('动作分类与预览'),self.actions)
+        self.actions_combo=QComboBox();setattr(self,'actions',self.actions_combo);library.addRow(tr('动作分类与预览'),self.actions_combo)
         button=QPushButton(tr('静音预览所选动作'));button.clicked.connect(self.preview);library.addRow(button)
         button=QPushButton(tr('检查所有素材'));button.clicked.connect(self.validate);library.addRow(button)
         self.library_status=QLabel();self.library_status.setWordWrap(True);library.addRow(self.library_status)
@@ -309,7 +309,7 @@ class SettingsDialog(QDialog):
         self.path_job=PathsJob(values,self);self.path_job.result.connect(self.paths_done);self.path_job.failed.connect(self.path_status.setText)
         self.path_job.finished.connect(lambda:self.save_paths_button.setEnabled(True));self.path_job.start()
     def paths_done(self,values):
-        if self.path_values()!=self.path_job.values:
+        if not self.path_job or self.path_values()!=self.path_job.values:
             self.path_status.setText(tr('验证期间输入已改变，请重新验证；未保存。'));return
         from desktop import STATE_DIR
         from codex_connection import save_paths
@@ -418,10 +418,12 @@ class SettingsDialog(QDialog):
             for key in ('talk_quiet','talk_min','talk_max'):self.fields[key].setEnabled(talking)
             self.lines.setEnabled(talking)
     def defaults(self):
+        if self.draft is None:return
         for key,tab in self.field_tabs.items():
             if tab==self.tabs.currentIndex() and key in DEFAULTS:self.draft.set(key,DEFAULTS[key])
         self.fill(self.draft.values);self.update_draft_state();self.status.setText(tr('已载入本页默认值，应用后生效；不影响启动登记、角色资源及聊天服务。'))
     def apply(self):
+        if self.draft is None:return
         values=self.draft.changes();startup=values.pop('startup',None);codex_startup=values.pop('codex_startup',None);messages=[]
         startup_anim=values.get('startup_animation')
         if values:
@@ -478,16 +480,16 @@ class SettingsDialog(QDialog):
         self.characters.clear()
         for key,name in self.pet.character_choices():self.characters.addItem(name,key)
         self.characters.setCurrentIndex(self.characters.findData(self.pet.settings.get('character','builtin')))
-        self.actions.clear()
+        self.actions_combo.clear()
         for group,items in self.pet.action_groups().items():
-            for item in items:self.actions.addItem(tr(group)+' / '+tr(item.get('name',item['id'])),item)
+            for item in items:self.actions_combo.addItem(tr(group)+' / '+tr(item.get('name',item['id'])),item)
         count=len(all_items(self.pet.manifest))
         self.library_status.setText(tr(f'当前 {count} 段素材；缺省类别使用待机或现有动作回退。'))
     def switch_character(self):
         try:self.pet.switch_character(self.characters.currentData());self.refresh_library()
         except (OSError,ValueError,KeyError) as error:self.library_status.setText(tr('切换失败：')+str(error))
     def preview(self):
-        item=self.actions.currentData()
+        item=self.actions_combo.currentData()
         if item:self.pet.choose(item,interactive=False,manual=True)
     def select_converter(self):
         if self.job and self.job.isRunning():self.library_status.setText(tr('正在检查或导入，请稍等…'));return

@@ -14,7 +14,7 @@ app=QApplication.instance() or QApplication([])
 
 def settle():
     app.processEvents()
-    for window in app.topLevelWidgets():
+    for window in QApplication.topLevelWidgets():
         transition=getattr(window,'size_transition',None)
         if transition:transition.complete()
     app.processEvents()
@@ -29,11 +29,13 @@ class UiTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.config_patch=patch('enhanced.CONFIG',__import__('pathlib').Path(self.tmp.name)/'settings.json')
         self.config_patch.start()
+        self.state_dir_patch=patch('enhanced.STATE_DIR',__import__('pathlib').Path(self.tmp.name))
+        self.state_dir_patch.start()
         self.loader=patch.object(Pet,'load',cheap_load);self.loader.start()
         self.pet=EnhancedPet(monitor=False)
         self.pet.show()
     def tearDown(self):
-        self.pet.close();settle();self.loader.stop();self.config_patch.stop();self.tmp.cleanup()
+        self.pet.close();settle();self.loader.stop();self.config_patch.stop();self.state_dir_patch.stop();self.tmp.cleanup()
     def test_head_bubble_keeps_progress_when_status_changes(self):
         self.pet.update_quota([{'name':'5小时','remaining':41,'resetsAt':None}],__import__('time').time(),'live')
         self.pet.on_activity({'kind':'status','state':'working','text':'测试进度','active':1})

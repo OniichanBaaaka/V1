@@ -75,9 +75,10 @@ class MaterialStore:
 
     def tier_root(self,tier):
         if tier not in ('light','hd'):raise MaterialError('未知素材画质')
+        if not self.catalog:raise MaterialError('素材清单未加载')
         if tier=='light':
             embedded=self.app_root/'build/materials/light' if self.development else self.base
-            spec=self.catalog['tiers']['light'] if self.catalog else None
+            spec=self.catalog['tiers']['light']
             if spec and spec['id']==self.embedded_light_id and all(checked(embedded,f['path']).is_file() for f in spec['files']):return embedded
         return checked(self.cache,tier+'/'+self.catalog['tiers'][tier]['id'])
 
@@ -104,6 +105,7 @@ class MaterialStore:
         except (OSError,ValueError,KeyError):return False
 
     def verify(self,root,tier,cancel=lambda:False,progress=lambda n,t,p:None):
+        if not self.catalog:raise MaterialError('素材清单未加载')
         files=self.catalog['tiers'][tier]['files'];total=sum(f['bytes'] for f in files);done=0
         for f in files:
             cancelled(cancel);p=checked(root,f['path'])
@@ -112,6 +114,7 @@ class MaterialStore:
         return True
 
     def _receipt(self,root,tier):
+        if not self.catalog:raise MaterialError('素材清单未加载')
         files={}
         for f in self.catalog['tiers'][tier]['files']:
             s=checked(root,f['path']).stat();files[f['path']]=[s.st_size,s.st_mtime_ns]
@@ -119,6 +122,7 @@ class MaterialStore:
 
     def import_hd(self,source,cancel=lambda:False,progress=lambda n,t,p:None):
         """Seed from an existing verified 720px install without changing its files."""
+        if not self.catalog:raise MaterialError('素材清单未加载')
         target=self.tier_root('hd');self.cache.mkdir(parents=True,exist_ok=True)
         self.verify(source,'hd',cancel,progress)
         if self.available('hd'):return target

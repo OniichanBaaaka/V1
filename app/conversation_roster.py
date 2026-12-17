@@ -2,7 +2,14 @@
 from session_read_state import session_id
 from i18n import tr
 import re
-LABELS={'thinking':tr('思考中'),'working':tr('执行中'),'responding':tr('正在回复'),'waiting':tr('待操作'),'complete':tr('已完成'),'interrupted':tr('已中断')}
+class DynamicLabels(dict):
+    def get(self, k, default=None):
+        fallback = '待命' if default is None else default
+        m = {'thinking':tr('执行中', 'Đang làm việc'),'working':tr('执行中', 'Đang làm việc'),'responding':tr('执行中', 'Đang làm việc'),'waiting':tr('待操作', 'Chờ lệnh'),'complete':tr('已完成', 'Đã hoàn thành'),'interrupted':tr('已中断', 'Đã tạm dừng')}
+        return m.get(k, tr(fallback, 'Chờ lệnh') if isinstance(fallback, str) else fallback)
+    def __getitem__(self, k):
+        return self.get(k)
+LABELS = DynamicLabels()
 ACTIVE={'thinking','working','responding','waiting'}
 
 def title_keywords(title):

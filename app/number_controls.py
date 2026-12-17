@@ -1,4 +1,5 @@
 """Native numeric editing with clear, quiet decrement/increment controls."""
+from typing import Any, TYPE_CHECKING
 from PySide6.QtCore import Qt,QRectF,QPointF,QEvent,QVariantAnimation,QEasingCurve
 from PySide6.QtGui import QPainter,QPen,QColor
 from PySide6.QtWidgets import QAbstractButton,QAbstractSpinBox,QSpinBox,QDoubleSpinBox
@@ -6,6 +7,10 @@ from typography import FONT_CSS,ui_font
 from ui_theme import SURFACE,PANEL,SELECTED,BORDER,INK,PRIMARY
 from settings_controls import motion_enabled
 
+if TYPE_CHECKING:
+    _Base = QAbstractSpinBox
+else:
+    _Base = object
 
 class StepButton(QAbstractButton):
     def __init__(self,positive,parent):
@@ -28,7 +33,7 @@ class StepButton(QAbstractButton):
     def paintEvent(self,event):
         p=QPainter(self);p.setRenderHint(QPainter.RenderHint.Antialiasing)
         a,b=QColor(PANEL),QColor(SELECTED);f=self.hover
-        color=QColor.fromRgbF(*(x+(y-x)*f for x,y in zip(a.getRgbF()[:3],b.getRgbF()[:3])))
+        color=QColor.fromRgbF(a.redF()+(b.redF()-a.redF())*f,a.greenF()+(b.greenF()-a.greenF())*f,a.blueF()+(b.blueF()-a.blueF())*f)
         if self.isDown():color=QColor(BORDER)
         elif self.hasFocus():color=QColor(SELECTED)
         if not self.isEnabled():p.setOpacity(.35)
@@ -39,9 +44,10 @@ class StepButton(QAbstractButton):
         if self.positive:p.drawLine(QPointF(13,8.5),QPointF(13,17.5))
 
 
-class _NumberField:
-    def __init__(self,parent=None):
-        super().__init__(parent);self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
+class _NumberField(_Base):
+    valueChanged: Any
+    def _init_number_field(self):
+        self.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self.setMinimumHeight(34);self.setMinimumWidth(138);self.setFont(ui_font(12))
         self.setStyleSheet('QAbstractSpinBox{'+FONT_CSS+f'font-size:12px;color:{INK};background:{SURFACE};border:1px solid {BORDER};border-radius:8px;padding:4px 66px 4px 10px;}}'
             f'QAbstractSpinBox:focus{{border-color:{PRIMARY};}}QAbstractSpinBox:disabled{{color:{BORDER};}}')
@@ -53,9 +59,18 @@ class _NumberField:
         active=self.isEnabled() and not self.isReadOnly();flags=self.stepEnabled()
         self.minus.setEnabled(active and bool(flags&QAbstractSpinBox.StepEnabledFlag.StepDownEnabled))
         self.plus.setEnabled(active and bool(flags&QAbstractSpinBox.StepEnabledFlag.StepUpEnabled))
-    def setRange(self,*args):super().setRange(*args);self.sync_buttons()
-    def setMinimum(self,*args):super().setMinimum(*args);self.sync_buttons()
-    def setMaximum(self,*args):super().setMaximum(*args);self.sync_buttons()
+    def setRange(self,*args):
+        fn=getattr(super(),'setRange',None)
+        if fn:fn(*args)
+        self.sync_buttons()
+    def setMinimum(self,*args):
+        fn=getattr(super(),'setMinimum',None)
+        if fn:fn(*args)
+        self.sync_buttons()
+    def setMaximum(self,*args):
+        fn=getattr(super(),'setMaximum',None)
+        if fn:fn(*args)
+        self.sync_buttons()
     def setReadOnly(self,*args):super().setReadOnly(*args);self.sync_buttons()
     def changeEvent(self,event):
         super().changeEvent(event)
@@ -70,5 +85,10 @@ class _NumberField:
         else:event.ignore()
 
 
-class DecimalField(_NumberField,QDoubleSpinBox):pass
-class IntegerField(_NumberField,QSpinBox):pass
+class DecimalField(_NumberField,QDoubleSpinBox):
+    def __init__(self,parent=None):
+        super().__init__(parent);self._init_number_field()
+
+class IntegerField(_NumberField,QSpinBox):
+    def __init__(self,parent=None):
+        super().__init__(parent);self._init_number_field()

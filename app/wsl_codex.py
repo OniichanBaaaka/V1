@@ -10,7 +10,7 @@ def executable():
     if not path:raise WslError('未找到 WSL，请先安装 WSL 和 Linux 发行版。')
     return path
 
-def decode(raw):
+def decode(raw: bytes | str) -> str:
     if isinstance(raw,str):return raw
     if raw.startswith((b'\xff\xfe',b'\xfe\xff')):return raw.decode('utf-16',errors='replace')
     return raw.decode('utf-16-le' if b'\0' in raw else 'utf-8',errors='replace').lstrip('\ufeff')

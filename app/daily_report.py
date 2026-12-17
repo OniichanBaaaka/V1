@@ -1,5 +1,6 @@
 """Manually opened, animated daily report anchored above the status bubble."""
 import math,random
+from typing import Any
 from html import escape
 from datetime import datetime
 from PySide6.QtCore import Qt,QRect,QRectF,QPointF,QPoint,QSize,QEvent,Signal,QVariantAnimation,QEasingCurve,QAbstractAnimation,QTimer
@@ -52,6 +53,20 @@ class OverviewStats(QWidget):
 
 class ReportPlot(QWidget,RasterChart):
     hoverText=Signal(str)
+    report: Any = None
+    series: Any = None
+    selected: Any = None
+    hits: Any = None
+    points: Any = None
+    _hover: str = ''
+    _resume_time: Any = None
+    reveal: Any = None
+    _axis_font: Any = None
+    _axis_metrics: Any = None
+    _axis_labels: Any = None
+    _axis_left: Any = None
+    curve: Any = None
+
     def __init__(self,report,mode='line',period='7d',selected=None,parent=None,series=None):
         super().__init__(parent);self.report=report;self.mode=mode;self.series=(series if series is not None else model_series(report,period)) if mode=='bars' else None
         self.selected=selected;self.hits=[];self.points=[];self._hover='';self._resume_time=None;self.setMouseTracking(True);self.setFixedHeight(94)
@@ -60,8 +75,10 @@ class ReportPlot(QWidget,RasterChart):
     def set_data(self,report,series=None,selected=None):
         self.report=report;self.series=series;self.selected=selected;self.hits=[];self._measure_axes();self.invalidate_layers();self._set_hover('');self.update()
     def _measure_axes(self):
-        values=self.report.get('hours',[0]*24) if self.mode=='line' else [b['values'].get(self.selected,0) if self.selected else b['total'] for b in self.series['bins']]
-        top=max(values,default=0);self._axis_font=font(10,True);self._axis_metrics=QFontMetrics(self._axis_font)
+        report = self.report or {}
+        series = self.series or {}
+        values=report.get('hours',[0]*24) if self.mode=='line' else [b['values'].get(self.selected,0) if self.selected else b['total'] for b in series.get('bins', [])]
+        top=float(max(values,default=0));self._axis_font=font(10,True);self._axis_metrics=QFontMetrics(self._axis_font)
         self._axis_labels=[compact_tokens(round(top*f)) for f in (0,.5,1)]
         self._axis_left=max(37,max(self._axis_metrics.horizontalAdvance(t) for t in self._axis_labels)+7)
     def begin_reveal(self):self.ensure_layers();self._resume_time=None;self.reveal.prepare()
@@ -88,9 +105,12 @@ class ReportPlot(QWidget,RasterChart):
     def paintEvent(self,event):self.paint_layers()
     def render_layers(self,p,dynamic):
         chart=self.chart_rect();bottom=chart.bottom();self.hits=[]
-        if self.mode=='line':values=self.report.get('hours',[0]*24);top=max(values,default=0)
+        report = self.report or {}
+        series = self.series or {}
+        if self.mode=='line':
+            values=report.get('hours',[0]*24);top=float(max(values,default=0));bins=[]
         else:
-            bins=self.series['bins'];values=[b['values'].get(self.selected,0) if self.selected else b['total'] for b in bins];top=max(values,default=0)
+            bins=series.get('bins',[]);values=[b['values'].get(self.selected,0) if self.selected else b['total'] for b in bins];top=float(max(values,default=0))
         p.setFont(self._axis_font)
         for f,text in zip((0,.5,1),self._axis_labels):
             y=bottom-chart.height()*f;p.setPen(QPen(QColor('#e9e1ef'),.7));p.drawLine(QPointF(chart.left(),y),QPointF(chart.right(),y))
@@ -100,23 +120,24 @@ class ReportPlot(QWidget,RasterChart):
         slot=chart.width()/max(1,len(values));points=[];self.points=points;self.curve=None;path=QPainterPath();static=p;p=dynamic
         if self.mode=='line':
             for i,value in enumerate(values):
-                point=QPointF(chart.left()+(i+.5)*chart.width()/24,bottom-chart.height()*value/max(1,top));points.append(point)
+                val = float(value)
+                point=QPointF(chart.left()+(i+.5)*chart.width()/24,bottom-chart.height()*val/max(1.0,top));points.append(point)
                 self.hits.append((QRectF(point.x()-slot/2,chart.top(),slot,chart.height()),f"{i:02}:00–{i+1:02}:00  {value:,} Tokens"))
             self.curve=SmoothTrace(points);path=self.curve.path
             fill=QPainterPath(path);fill.lineTo(points[-1].x(),bottom);fill.lineTo(points[0].x(),bottom);fill.closeSubpath();p.fillPath(fill,QColor('#ebe2f2'))
             p.setPen(QPen(QColor(COLORS[0]),2,Qt.PenStyle.SolidLine,Qt.PenCapStyle.RoundCap,Qt.PenJoinStyle.RoundJoin));p.drawPath(path)
             labels=[(0,'00'),(.5,'12'),(1,tr('24时'))]
         else:
-            model_order=[m['model'] for m in self.series['models']]
+            model_order=[m['model'] for m in series.get('models',[])]
             for i,(b,value) in enumerate(zip(bins,values)):
                 y=bottom
                 for j,model in enumerate(model_order):
                     if self.selected and model!=self.selected:continue
-                    amount=b['values'].get(model,0);height=chart.height()*amount/max(1,top)
+                    amount=float(b['values'].get(model,0));height=chart.height()*amount/max(1.0,top)
                     p.fillRect(QRectF(chart.left()+i*slot,y-height,max(.8,slot-1.5),height),QColor(COLORS[j%len(COLORS)]));y-=height
                 label=b['start'] if b['start']==b['end'] else b['start']+tr(' 至 ')+b['end']
                 self.hits.append((QRectF(chart.left()+i*slot,chart.top(),slot,chart.height()),label+f'  {value:,} Tokens'))
-            labels=[(0,self.series['start'][5:].replace('-','/')),(1,self.series['end'][5:].replace('-','/'))]
+            labels=[(0,str(series.get('start',''))[5:].replace('-','/')),(1,str(series.get('end',''))[5:].replace('-','/'))]
         p=static;p.setFont(font(10,True));p.setPen(MUTED)
         for f,text in labels:
             x=chart.left()+f*chart.width();rect=QRectF(x-(30 if f==1 else 0 if f==0 else 15),bottom+4,32,self._axis_metrics.height()+2)
@@ -155,6 +176,11 @@ class ModelRow(QToolButton):
         p.drawText(QRectF(13,18,self.width()-15,17),Qt.AlignmentFlag.AlignVCenter,detail)
 
 class DailyReport(QWidget):
+    layout: Any = None
+    scroll: Any = None
+    refresh_button: Any = None
+    plot: Any = None
+    stats: Any = None
     refreshRequested=Signal()
     GAP=6
     PAD=8
@@ -224,7 +250,7 @@ class DailyReport(QWidget):
     def set_refresh_busy(self,busy):
         self.refresh_busy=bool(busy);self.refresh_button.set_busy(self.refresh_busy)
         self.refresh_button.setToolTip(tr('正在刷新数据…') if busy else tr('刷新数据'))
-    def finish_refresh(self,success=True):
+    def finish_refresh(self,success:Any=True):
         self.refresh_busy=False;self.refresh_button.finish(success)
         self.refresh_button.setToolTip(tr('数据已刷新') if success else tr('刷新失败，保留上次统计；点击重试'))
     def _series(self):
@@ -590,9 +616,11 @@ class DailyReport(QWidget):
         widgets=[self.surface]+self.surface.findChildren(QWidget)
         for widget in reversed(widgets):
             widget.ensurePolished()
-            if widget.layout():widget.layout().activate()
+            lay=widget.layout()
+            if lay:lay.activate()
         for widget in widgets:
-            if widget.layout():widget.layout().activate()
+            lay=widget.layout()
+            if lay:lay.activate()
         # Wrapped labels now have their final metrics; settle the complete
         # target before freezing it, never grow a pixel at native handoff.
         self.sync_geometry()

@@ -19,14 +19,16 @@ def context(windows,evidence,observed,source):
             not math.isfinite(remaining) or not 0<=remaining<=100):return None
     inferred=deadline-WEEK
     event=(evidence or {}).get('reset')
-    detected=(isinstance(event,dict) and event.get('window')=='一周' and
-        isinstance(event.get('observed'),(int,float)) and not isinstance(event.get('observed'),bool) and
-        inferred-300<=event['observed']<=observed and event['observed']<deadline)
-    start=max(inferred,float(event['observed'])) if detected else inferred
+    detected = False
+    if isinstance(event,dict) and event.get('window')=='一周':
+        obs=event.get('observed')
+        if isinstance(obs,(int,float)) and not isinstance(obs,bool) and inferred-300<=obs<=observed and obs<deadline:
+            detected=True
+    start=max(inferred,float(event['observed'])) if (detected and isinstance(event,dict)) else inferred
     if not start<=observed:return None
     return dict(start=start,through=observed,remaining=float(remaining),
         reset_at=deadline,start_source='detected' if detected else 'inferred',
-        reset_kind=event.get('kind','') if detected else 'natural',plan=week.get('plan',''))
+        reset_kind=event.get('kind','') if (detected and isinstance(event,dict)) else 'natural',plan=week.get('plan',''))
 
 
 def usage(db,cycle):

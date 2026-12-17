@@ -130,7 +130,7 @@ class GlyphMotion:
 
     def sample(self,now):
         target=self.steady(now)
-        if self.started is None or now-self.started>=MORPH_SECONDS:return target
+        if self.started is None or self.source is None or self.velocity is None or now-self.started>=MORPH_SECONDS:return target
         t=max(0.,(now-self.started)/MORPH_SECONDS)
         ease=t*t*(3-2*t)
         # Hermite's initial tangent carries rotation into the gathering motion.

@@ -91,6 +91,7 @@ class CyclePlot(QWidget,RasterChart):
 
 
 class CycleChoice(ChoiceCombo):
+    title: str = ''
     def display_text(self):return tr(self.title)
 
 
@@ -132,6 +133,8 @@ def cycle_messages(c,history):
 
 
 class QuotaCompareView(QWidget):
+    used: QLabel
+    estimate: QLabel
     def __init__(self):
         super().__init__();self.cycles=[];self.selected_id=None;self.history={}
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0);layout.setSpacing(5)

@@ -19,15 +19,18 @@ def endpoint_for(provider):
     try:
         parts = urlsplit(url)
         port = parts.port
-        valid = (parts.scheme in ('http', 'https') and parts.hostname and
+        hostname = parts.hostname or ''
+        valid = (parts.scheme in ('http', 'https') and bool(parts.hostname) and
                  not parts.username and not parts.password and not parts.query and
                  not parts.fragment and not re.search(r'\s|[\x00-\x1f\x7f]', url) and
                  '\\' not in url and port != 0)
     except ValueError:
         valid = False
-    if not valid:
+        parts = None
+        hostname = ''
+    if not valid or not parts or not hostname:
         raise ProviderValidationError('服务地址需为完整的 http/https API 地址，不能包含账号、查询参数或片段。', 'base_url')
-    host = parts.hostname.lower()
+    host = hostname.lower()
     try:
         local = ipaddress.ip_address(host).is_loopback
     except ValueError:

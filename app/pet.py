@@ -2,6 +2,7 @@ import json, random, sys, time, threading, gzip, os
 from pathlib import Path
 from collections import OrderedDict
 from datetime import datetime
+from typing import Any
 from PIL import Image
 from PySide6.QtCore import Qt, QTimer, QThread, Signal, QPoint, QRect, QRectF
 from PySide6.QtGui import QImage, QPixmap, QPainter, QRegion, QCursor
@@ -32,11 +33,19 @@ class QuotaWorker(QThread):
         except Exception as error: self.failed.emit(str(error))
 
 class Bubble(QWidget):
+    layout: Any = None
+    report: Any = None
+    token_snapshot: Any = None
     def __init__(self):
         super().__init__(None, FLAGS)
+        self.report = None
+        self.token_snapshot = None
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.layout=QVBoxLayout(self); self.layout.setContentsMargins(13,10,13,10);self.layout.setSpacing(5)
+        box_layout = QVBoxLayout(self)
+        box_layout.setContentsMargins(13, 10, 13, 10)
+        box_layout.setSpacing(5)
+        self.layout = box_layout
         self.setFixedWidth(256)
         self.setStyleSheet('QLabel {'+FONT_CSS+'color:#332644;font-size:12px;} QProgressBar {background:#eee8f5;border:1px solid #c8b5dc;border-radius:7px;height:14px;} QProgressBar::chunk {background:#a47bc9;border-radius:6px;}')
     def paintEvent(self,event):
@@ -48,7 +57,7 @@ class Bubble(QWidget):
     def clear(self):
         while self.layout.count():
             widget=self.layout.takeAt(0).widget();widget.deleteLater()
-    def label(self,text):
+    def label(self,text) -> Any:
         label=QLabel(text);label.setWordWrap(True);label.setTextFormat(Qt.TextFormat.PlainText);self.layout.addWidget(label)
     def message(self,text):
         self.is_quota_result=False
@@ -66,15 +75,21 @@ class Bubble(QWidget):
         self.adjustSize();self.show()
 
 class Pet(QWidget):
+    manifest: dict[str, Any]
+    variants: list[dict[str, Any]]
+    idles: list[dict[str, Any]]
+    current: Any = None
     def __init__(self):
         super().__init__(None,FLAGS)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setWindowTitle('白龙桌宠');self.setFixedSize(256,256)
-        self.manifest=({'idle':{'id':'unavailable','file':'unavailable.webp','durationMs':1000},'variants':[]} if getattr(self,'_materials_missing',False)
+        manifest_data: Any = ({'idle':{'id':'unavailable','file':'unavailable.webp','durationMs':1000},'variants':[]} if getattr(self,'_materials_missing',False)
             else json.loads((getattr(self,'asset_root',ASSETS)/'素材清单.json').read_text(encoding='utf-8')))
-        self.variants=[v for v in self.manifest['variants'] if self.asset_path(v).is_file()]
-        self.idles=[self.manifest['idle']]+self.manifest.get('additionalIdleAnimations',[])[:1]
+        self.manifest = dict(manifest_data) if isinstance(manifest_data, dict) else {}
+        self.variants = [v for v in self.manifest.get('variants', []) if isinstance(v, dict) and self.asset_path(v).is_file()]
+        extra_idles = self.manifest.get('additionalIdleAnimations', [])
+        self.idles = [self.manifest.get('idle', {})] + (list(extra_idles[:1]) if isinstance(extra_idles, list) else [])
         self.cache=OrderedDict();self.pinned_frames={};self.frames=[];self.current=None;self.mode='idle';self.index=0
         self.frame_size=min(512,max(256,round(256*max(s.devicePixelRatio() for s in QApplication.screens()))))
         self.transition=None
@@ -85,8 +100,10 @@ class Pet(QWidget):
         area=QApplication.primaryScreen().availableGeometry()
         self.move(self.constrained_position(QPoint(area.right()-360,area.bottom()-340)))
         for screen in QApplication.screens():self.watch_screen(screen)
-        QApplication.instance().screenAdded.connect(self.watch_screen)
-        QApplication.instance().screenRemoved.connect(lambda screen:QTimer.singleShot(0,self.ensure_on_screen))
+        app=QApplication.instance()
+        if isinstance(app,QApplication):
+            app.screenAdded.connect(self.watch_screen)
+            app.screenRemoved.connect(lambda screen:QTimer.singleShot(0,self.ensure_on_screen))
         self.idle()
         # Prepare every animation once: neither clicking nor returning to idle
         # should perform disk IO, WebP decoding or cache eviction.
@@ -140,7 +157,7 @@ class Pet(QWidget):
             while len(self.cache)>2:self.cache.popitem(last=False)
             return frames
         with Image.open(path) as source:
-            for i in range(source.n_frames):
+            for i in range(getattr(source,'n_frames',1)):
                 source.seek(i);im=source.convert('RGBA').resize((self.frame_size,self.frame_size),Image.Resampling.LANCZOS)
                 raw=im.tobytes();qimage=QImage(raw,self.frame_size,self.frame_size,self.frame_size*4,QImage.Format.Format_RGBA8888).copy()
                 frames.append(QPixmap.fromImage(qimage))
@@ -148,7 +165,7 @@ class Pet(QWidget):
         self.cache[key]=frames
         while len(self.cache)>2:self.cache.popitem(last=False)
         return frames
-    def play(self,item,mode):
+    def play(self,item,mode) -> Any:
         self.frames=self.load(item);self.current=item;self.mode=mode;self.index=0;self.started=time.monotonic();self.update_frame()
         self.transition=None
     def idle(self):
@@ -159,6 +176,7 @@ class Pet(QWidget):
         # dither the soft character edges and damage transparent rendering.
         self.update()
     def animate(self):
+        if not self.current:return
         duration=self.current.get('durationMs',4000)/1000
         elapsed=time.monotonic()-self.started
         if elapsed>=duration:
@@ -180,7 +198,8 @@ class Pet(QWidget):
             painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
             self.draw_frame(painter,QRectF(self.rect()))
     def frame_target(self,canvas):
-        scale=self.current.get('renderScale',1.0);offset=self.current.get('renderOffset',[0,0])
+        current=self.current or {}
+        scale=current.get('renderScale',1.0);offset=current.get('renderOffset',[0,0])
         width,height=canvas.width()*scale,canvas.height()*scale
         return QRectF(canvas.x()+(canvas.width()-width)/2+canvas.width()*offset[0],canvas.y()+canvas.height()-height+canvas.height()*offset[1],width,height)
     def draw_frame(self,painter,canvas):
@@ -258,7 +277,8 @@ class Pet(QWidget):
             self.click_timer.stop();self.last_click=None
             menu=QMenu(self)
             for item in self.variants:
-                action=menu.addAction(item['id']+' · '+item['name']);action.triggered.connect(lambda checked=False,v=item:self.choose(v))
+                if isinstance(item, dict):
+                    action=menu.addAction(str(item.get('id',''))+' · '+str(item.get('name','')));action.triggered.connect(lambda checked=False,v=item:self.choose(v))
             menu.addSeparator();menu.addAction('退出桌宠',self.close);menu.exec(event.globalPosition().toPoint());return
         if event.button()==Qt.MouseButton.LeftButton:
             self.press_pos=event.globalPosition().toPoint();self.origin=self.pos();self.dragging=False
@@ -319,11 +339,11 @@ def main():
             native_visible=pet.isVisible()
             if sys.platform=='win32':
                 import ctypes
-                handle=int(pet.winId())
+                handle=pet.winId()
                 ctypes.windll.user32.ShowWindow(handle,4)
                 native_visible=bool(ctypes.windll.user32.IsWindowVisible(handle))
             (ROOT/'app').mkdir(exist_ok=True)
-            (ROOT/'app/运行状态.json').write_text(json.dumps({'version':VERSION,'pid':os.getpid(),'visible':pet.isVisible(),'nativeVisible':native_visible,'windowId':int(pet.winId()),'variants':len(pet.variants),'position':[pet.x(),pet.y()],'displaySize':[pet.width(),pet.height()],'frameSize':[self_size for self_size in (pet.frames[0].width(),pet.frames[0].height())]},ensure_ascii=False),encoding='utf-8')
+            (ROOT/'app/运行状态.json').write_text(json.dumps({'version':VERSION,'pid':os.getpid(),'visible':pet.isVisible(),'nativeVisible':native_visible,'windowId':pet.winId(),'variants':len(pet.variants),'position':[pet.x(),pet.y()],'displaySize':[pet.width(),pet.height()],'frameSize':[self_size for self_size in (pet.frames[0].width(),pet.frames[0].height())]},ensure_ascii=False),encoding='utf-8')
         QTimer.singleShot(1000,record_startup)
         if '--preview' in sys.argv:
             QTimer.singleShot(500,lambda:pet.grab().save(str(ROOT/'app/桌宠窗口预览.png')))

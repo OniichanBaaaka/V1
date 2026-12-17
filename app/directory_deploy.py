@@ -6,6 +6,7 @@ in place. Only immutable WebP content is subsequently shared by hash.
 """
 import hashlib,json,os,re,shutil,sqlite3,time,uuid
 from contextlib import closing
+from typing import Any
 from pathlib import Path,PurePosixPath
 from deployment_state import verify_payload,atomic
 
@@ -56,7 +57,8 @@ def backup_data(data_root,install_root,previous):
     data_root=plain_path(Path(data_root).absolute());install_root=Path(install_root).resolve()
     base=plain_path(install_root/'deployment-backups');base.mkdir(parents=True,exist_ok=True)
     destination=base/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:8]);destination.mkdir()
-    proof=dict(previous=previous,complete=False,files={})
+    files_dict: dict[str, Any] = {}
+    proof: dict[str, Any] = dict(previous=previous,complete=False,files=files_dict)
     atomic(destination/'backup.json',proof)
     if data_root.exists():
         for path in sorted(data_root.iterdir()):
@@ -73,7 +75,7 @@ def backup_data(data_root,install_root,previous):
                     if dst.execute('PRAGMA quick_check').fetchone()[0]!='ok':raise OSError('用户数据库备份校验失败')
             else:shutil.copy2(path,target)
             with target.open('rb') as stream:sha=hashlib.file_digest(stream,'sha256').hexdigest()
-            proof['files'][path.name]=dict(bytes=target.stat().st_size,sha256=sha)
+            files_dict[path.name]=dict(bytes=target.stat().st_size,sha256=sha)
     proof['complete']=True;atomic(destination/'backup.json',proof)
     return destination
 

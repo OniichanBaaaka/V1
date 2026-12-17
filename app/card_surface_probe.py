@@ -1,5 +1,6 @@
 """Real Qt/native card routes, isolated synthetic data; no external services."""
 import json,time
+from typing import Any
 from pathlib import Path
 from PySide6.QtCore import QObject,QEvent,QTimer,QRect,Qt
 from PySide6.QtWidgets import QApplication,QWidget,QToolButton
@@ -13,16 +14,22 @@ def run(destination):
     from desktop import DesktopPet
     from desktop_core import VERSION
     from typography import install_ui_font
-    app=QApplication.instance() or QApplication([]);install_ui_font(app);app.setQuitOnLastWindowClosed(False)
+    inst = QApplication.instance()
+    app = inst if isinstance(inst, QApplication) else QApplication([])
+    install_ui_font(app);app.setQuitOnLastWindowClosed(False)
     p=DesktopPet(monitor=False);p.apply_settings(dict(wandering=False,random_actions=False,self_talk=False,video_fullscreen_yield=False,update_checks=False))
-    backdrop=QWidget(None,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint);backdrop.setStyleSheet('background:#182436;');backdrop.setGeometry(app.primaryScreen().availableGeometry());backdrop.show();backdrop.lower()
+    backdrop=QWidget(None,Qt.WindowType.Tool|Qt.WindowType.FramelessWindowHint);backdrop.setStyleSheet('background:#182436;')
+    screen = app.primaryScreen()
+    if screen is not None:
+        backdrop.setGeometry(screen.availableGeometry())
+    backdrop.show();backdrop.lower()
     p.update_quota([dict(name='一周',remaining=73,resetsAt=time.time()+86400)],time.time(),'demo')
     b=p.bubble;b.set_mode('auto');b.size_transition.complete();app.processEvents()
     b.token_snapshot=sample();b.redraw();b.move(150,650)
     from daily_report import DailyReport
     r=DailyReport(b);b.report=r;r.set_snapshot(sample())
     folder=Path(destination).parent;folder.mkdir(parents=True,exist_ok=True)
-    checks={};frames=[];started=time.monotonic();route=0;launched=False;seen=False;frame_index=0;preparation_exposures=0;native_events=[];previous_report=None;pixel_samples=[];native_report=None
+    checks: dict[str, Any]={};frames: list[dict[str, Any]]=[];started=time.monotonic();route=0;launched=False;seen=False;frame_index=0;preparation_exposures=0;native_events: list[dict[str, Any]]=[];previous_report: tuple[Any, Any] | None=None;pixel_samples: list[dict[str, Any]]=[];native_report: QRect | None=None
     routes=[('to_mini',lambda:b.set_mode('mini')),('to_normal',lambda:b.set_mode('auto')),('reuse_mini',lambda:b.set_mode('mini')),('reuse_normal',lambda:b.set_mode('auto')),
             ('to_minimal',lambda:b.set_mode('minimal')),('minimal_normal',lambda:b.set_mode('auto')),('report_open',r.open),
             ('status_expand',lambda:b.status_view.set_status('正在分析并编辑较长的测试内容，检查日报是否随着正常卡片高度连续变化。'*2)),('status_shrink',lambda:b.status_view.set_status('正在思考')),
@@ -100,33 +107,39 @@ def run(destination):
             if not launched:action();launched=True;seen=False
             t=b.size_transition
             if r.follow.active and r.follow.status_tracking:
-                seen=True;q=r.follow.geometry();host=b.geometry()
-                checks['statusHeightReportAligned']=checks.get('statusHeightReportAligned',True) and abs(q.left()-host.left())<.6 and abs(q.width()-host.width())<.6 and abs(q.bottom()+r.GAP-host.top())<=1
-                checks['statusHeightReportSuppressed']=checks.get('statusHeightReportSuppressed',True) and r.windowOpacity()==0.
-                if native_report is None:native_report=QRect(r.geometry())
-                checks['statusHeightNativeStable']=checks.get('statusHeightNativeStable',True) and r.geometry()==native_report
-                relative=q.translated(-r.follow.canvas.x(),-r.follow.canvas.y());compositor_sample(r.follow.landing,r.follow.frame,(relative.center().x(),relative.top()+7),name)
-                frames.append(dict(route=name,progress=round(r.follow.progress,4)));return
+                q=r.follow.geometry();host=b.geometry()
+                if q is not None and r.follow.canvas is not None:
+                    seen=True
+                    checks['statusHeightReportAligned']=checks.get('statusHeightReportAligned',True) and abs(q.left()-host.left())<.6 and abs(q.width()-host.width())<.6 and abs(q.bottom()+r.GAP-host.top())<=1
+                    checks['statusHeightReportSuppressed']=checks.get('statusHeightReportSuppressed',True) and r.windowOpacity()==0.
+                    if native_report is None:native_report=QRect(r.geometry())
+                    checks['statusHeightNativeStable']=checks.get('statusHeightNativeStable',True) and r.geometry()==native_report
+                    relative=q.translated(-r.follow.canvas.x(),-r.follow.canvas.y());compositor_sample(r.follow.landing,r.follow.frame,(relative.center().x(),relative.top()+7),name)
+                    frames.append(dict(route=name,progress=round(r.follow.progress,4)));return
             if t.running:
-                seen=True;geometry=t.visible_geometry();record=dict(route=name,at=round(time.monotonic()-started,3),progress=round(t.raw_progress,4),card=[geometry.x(),geometry.y(),geometry.width(),geometry.height()])
+                seen=True;geometry=t.visible_geometry();record: dict[str, Any]=dict(route=name,at=round(time.monotonic()-started,3),progress=round(t.raw_progress,4),card=[geometry.x(),geometry.y(),geometry.width(),geometry.height()])
                 if t.same_size_fade:
                     image=b.grab().toImage();ratio=image.devicePixelRatioF()
                     alpha=[image.pixelColor(round(x*ratio),round(y*ratio)).alpha() for x,y in ((0,b.height()-1),(b.width()-1,b.height()-1),(2,b.height()-3))]
                     checks['pageSlidesKeepRoundedCorners']=checks.get('pageSlidesKeepRoundedCorners',True) and all(a==0 for a in alpha)
                 if r.follow.active and r.follow.committed:
-                    host=t.morph.geometry(t.raw_progress);q=r.follow.geometry()
-                    aligned=q.width()>=min(r.MIN_WIDTH,r.bubble.screen().availableGeometry().width()-2*r.PAD)-.6 and abs(q.center().x()-host.center().x())<1.1 and abs(q.bottom()+r.GAP-host.top())<=1
-                    checks['reportAlignedEverySample']=checks.get('reportAlignedEverySample',True) and aligned
-                    record['report']=[round(q.x(),2),round(q.y(),2),round(q.width(),2),round(q.height(),2)]
-                    if previous_report:
-                        old_report,old_host=previous_report
-                        checks['reportStepFollowsHost']=checks.get('reportStepFollowsHost',True) and abs((q.bottom()-old_report.bottom())-(host.top()-old_host.top()))<=1
-                    previous_report=(q,host)
-                    if native_report is None:native_report=QRect(r.geometry())
-                    checks['liveReportInvisibleDuringHostMotion']=checks.get('liveReportInvisibleDuringHostMotion',True) and r.windowOpacity()==0.
-                    checks['liveReportNativeSizeStable']=checks.get('liveReportNativeSizeStable',True) and r.geometry()==native_report
-                    relative=q.translated(-r.follow.canvas.x(),-r.follow.canvas.y())
-                    compositor_sample(r.follow.landing,r.follow.frame,(relative.center().x(),relative.top()+7),name)
+                    host=t.morph.geometry(t.raw_progress) if t.morph is not None else None
+                    q=r.follow.geometry()
+                    screen=r.bubble.screen()
+                    screen_width=screen.availableGeometry().width() if screen is not None else 1920
+                    if host is not None and q is not None and r.follow.canvas is not None:
+                        aligned=q.width()>=min(r.MIN_WIDTH,screen_width-2*r.PAD)-.6 and abs(q.center().x()-host.center().x())<1.1 and abs(q.bottom()+r.GAP-host.top())<=1
+                        checks['reportAlignedEverySample']=checks.get('reportAlignedEverySample',True) and aligned
+                        record['report']=[round(q.x(),2),round(q.y(),2),round(q.width(),2),round(q.height(),2)]
+                        if previous_report:
+                            old_report,old_host=previous_report
+                            checks['reportStepFollowsHost']=checks.get('reportStepFollowsHost',True) and abs((q.bottom()-old_report.bottom())-(host.top()-old_host.top()))<=1
+                        previous_report=(q,host)
+                        if native_report is None:native_report=QRect(r.geometry())
+                        checks['liveReportInvisibleDuringHostMotion']=checks.get('liveReportInvisibleDuringHostMotion',True) and r.windowOpacity()==0.
+                        checks['liveReportNativeSizeStable']=checks.get('liveReportNativeSizeStable',True) and r.geometry()==native_report
+                        relative=q.translated(-r.follow.canvas.x(),-r.follow.canvas.y())
+                        compositor_sample(r.follow.landing,r.follow.frame,(relative.center().x(),relative.top()+7),name)
                 if frame_index%5==0:save(name+'-'+str(frame_index))
                 frames.append(record);frame_index+=1;return
             if r._animating:seen=True;return

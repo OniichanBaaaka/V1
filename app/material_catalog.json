@@ -23,8 +23,8 @@
         },
         {
           "path": "quality-v1/landing.webp",
-          "bytes": 11616070,
-          "sha256": "c146edd1c243c7ca880d60724e25d98e093df60d667d199744e8b8ccb7f17200"
+          "bytes": 11580380,
+          "sha256": "ffe942cb868fa1908faa92aeed9e7ad160babe0f63e8e59b7ff8c9a255972f81"
         },
         {
           "path": "quality-v2/01.webp",
@@ -190,8 +190,8 @@
         },
         {
           "path": "quality-v1/landing.webp",
-          "bytes": 20916148,
-          "sha256": "96e7ad9b86baa063b7f22c10931e9c6286ff996176a243bc476e91ea925e3be4"
+          "bytes": 20835752,
+          "sha256": "645d6388651dd3e447cdc40183c9da77e6d7b9bd4adb9a6b86425f2f1331ca80"
         },
         {
           "path": "quality-v2/01.webp",

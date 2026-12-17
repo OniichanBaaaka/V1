@@ -60,17 +60,19 @@ def _read_quota_once(timeout=20, cancel=None):
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', env=child_environment(),
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     finally:
-        if frozen_windows:ctypes.windll.kernel32.SetDllDirectoryW(sys._MEIPASS)
+        if frozen_windows and hasattr(sys, '_MEIPASS'):ctypes.windll.kernel32.SetDllDirectoryW(getattr(sys, '_MEIPASS'))
     messages = queue.Queue()
     def receive():
-        for line in process.stdout:
-            try: messages.put(json.loads(line))
-            except ValueError: pass
+        if process.stdout is not None:
+            for line in process.stdout:
+                try: messages.put(json.loads(line))
+                except ValueError: pass
         messages.put(None)
     threading.Thread(target=receive, daemon=True).start()
     deadline = time.monotonic() + timeout
     def send(message):
-        process.stdin.write(json.dumps(message)+'\n'); process.stdin.flush()
+        if process.stdin is not None:
+            process.stdin.write(json.dumps(message)+'\n'); process.stdin.flush()
     def result(request_id):
         while time.monotonic() < deadline:
             if cancel and cancel.is_set():raise QuotaFailure('额度查询已取消','cancelled')
@@ -88,8 +90,9 @@ def _read_quota_once(timeout=20, cancel=None):
         send({'id':2,'method':'account/rateLimits/read'})
         return result(2)
     finally:
-        try:process.stdin.close()
-        except (OSError,ValueError):pass
+        if process.stdin is not None:
+            try:process.stdin.close()
+            except (OSError,ValueError):pass
         # stdin EOF lets the Linux process exit before terminating its Windows
         # launcher. Never use a distro-wide kill or shutdown for this request.
         if process.poll() is None:
@@ -98,7 +101,12 @@ def _read_quota_once(timeout=20, cancel=None):
         if process.poll() is None: process.terminate()
         try: process.wait(timeout=1)
         except subprocess.TimeoutExpired: process.kill();process.wait()
-        process.stdin.close();process.stdout.close()
+        if process.stdin is not None:
+            try:process.stdin.close()
+            except (OSError,ValueError):pass
+        if process.stdout is not None:
+            try:process.stdout.close()
+            except (OSError,ValueError):pass
 
 def quota_windows(data,allow_empty=False):
     buckets = data.get('rateLimitsByLimitId') or {}

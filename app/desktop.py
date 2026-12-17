@@ -14,7 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt,QTimer,QPoint,QPointF,QRect,QRectF,QUrl,QEvent,Signal
 from PySide6.QtGui import QPainter,QCursor,QDesktopServices,QTransform
 from PySide6.QtWidgets import QApplication,QMenu,QSystemTrayIcon,QFileDialog,QMessageBox
-from enhanced import EnhancedPet,STATE_DIR,CONFIG
+from enhanced import EnhancedPet,STATE_DIR,CONFIG,HeadBubble
 from pet import ROOT,ASSETS,clamp_position
 from enhanced_core import motion_step,clean_text
 from performance_metrics import measured
@@ -28,8 +28,16 @@ from continuous_work import ContinuousWork
 from sustained_player import SustainedPlayback
 from sustained_assets import profile_paths,seam_items
 
+from typing import Any
+
 class DesktopPet(EnhancedPet):
     LAZY=True
+    bubble: HeadBubble
+    buffer_until: float
+    press_feedback: float
+    gesture_until: float
+    settings: dict[str, Any]
+    player: Any
     settingsChanged=Signal(dict)
     codexPresence=Signal(object)
     connectionHealthChanged=Signal(dict)
@@ -53,7 +61,7 @@ class DesktopPet(EnhancedPet):
         self._interactive_action=False;self._manual_action=False;self._priority=0
         self._hit_image=None;self.throwing=False;self.velocity=(0.,0.)
         self._pointer_pressed=False;self._pointer_epoch=0
-        self.drag_samples=deque(maxlen=12);self.press_feedback=0;self.buffer_until=0
+        self.drag_samples=deque(maxlen=12);self.press_feedback=0.0;self.buffer_until=0.0
         self.pending_completion=None;self.settings_dialog=None;self.chat_window=None
         self.reactions=StatusReactions(time.monotonic());self.last_reaction=None
         self.character_dir=STATE_DIR/'characters';self.character_dir.mkdir(exist_ok=True)
@@ -86,7 +94,7 @@ class DesktopPet(EnhancedPet):
         self.bubble.settingsRequested.connect(self.open_settings)
         self.bubble.chatRequested.connect(self.open_chat)
         self.bubble.shortcutRequested.connect(self.open_shortcut)
-        self.bubble.codexRequested.connect(self.open_assistant)
+        self.bubble.codexRequested.connect(self.open_startup_animation)
         self.bubble.conversationRequested.connect(self.open_conversation)
         self.bubble.optionRequested.connect(self.set_option)
         self.bubble.modeChanged.connect(self.save_bubble_mode)
@@ -217,9 +225,10 @@ class DesktopPet(EnhancedPet):
         was_sustained=self.sustained.active
         if was_sustained:
             owner=self.sustained.owner
-            same_turn=bool(desired and (desired.session,desired.turn)==(owner.session,owner.turn))
+            same_turn=bool(desired and owner and (desired.session,desired.turn)==(owner.session,owner.turn))
             hard=bool(self._pending_material or not same_turn)
-            self.sustained.request(bool(not hard and desired.action_id==owner.action_id),hard=hard)
+            keep=bool(not hard and desired and owner and desired.action_id==owner.action_id)
+            self.sustained.request(keep,hard=hard)
         frame,ended=self.player.advance(self.frame_size,getattr(self,'settings',{}).get('playback_speed',1)*self.sustained.speed_factor(self.player))
         if frame is not None:
             self.frames=[frame];self.index=0;self._hit_image=frame.toImage();self.update_frame()
@@ -229,7 +238,9 @@ class DesktopPet(EnhancedPet):
             if was_sustained:
                 frame,finished=self.sustained.boundary(self.player,self.frame_size)
                 if not finished:
-                    self.frames=[frame];self.index=0;self._hit_image=frame.toImage();self.update_frame();return
+                    if frame is not None:
+                        self.frames=[frame];self.index=0;self._hit_image=frame.toImage();self.update_frame();return
+                    self.sustained.cancel()
             if self.player.error:
                 self.decode_error=self.player.error
                 if self.enhanced_ready:self.say('这段素材读取失败，已回到待机。',5000)
@@ -364,7 +375,7 @@ class DesktopPet(EnhancedPet):
 
     def quota(self):
         if hasattr(self,'effects'):self.effects.spawn_sparkles()
-        super().quota()
+        self.refresh_quota()
 
     def say(self,text,ms=4000):
         text=tr(text)
@@ -401,7 +412,7 @@ class DesktopPet(EnhancedPet):
                 with Image.open(path) as source:
                     source.seek(0);source.load()
                     raw=source.convert('RGBA').resize((key[1],key[1]),Image.Resampling.LANCZOS).tobytes()
-                    delay=max(.015,float(source.info.get('duration',landing.get('durationMs',2333)/max(1,source.n_frames)))/1000)
+                    delay=max(.015,float(source.info.get('duration',landing.get('durationMs',2333)/max(1,getattr(source,'n_frames',1))))/1000)
                 STATS.add('decoded_frames')
                 seed=(zlib.compress(raw,1),delay)
                 if self._landing_preparing==key:self._landing_seed=(key,seed)
@@ -772,7 +783,7 @@ class DesktopPet(EnhancedPet):
     def card_geometry(self,size):
         anchor=self._card_anchor
         if not isinstance(anchor,dict):
-            rect=QRect(self.bubble.pos(),size);self.remember_card_anchor(rect);anchor=self._card_anchor
+            rect=QRect(self.bubble.pos(),size);self.remember_card_anchor(rect);anchor=self._card_anchor if isinstance(self._card_anchor,dict) else {}
         screen=next((s for s in QApplication.screens() if s.name()==anchor.get('screen')),QApplication.primaryScreen());a=screen.availableGeometry()
         try:cx=a.left()+a.width()*max(0,min(1,float(anchor.get('rx',.8))));bottom=a.top()+a.height()*max(0,min(1,float(anchor.get('bottom',.8))))
         except (TypeError,ValueError):cx=a.right()-80;bottom=a.bottom()-40
@@ -820,10 +831,9 @@ class DesktopPet(EnhancedPet):
             # the visible morph has an uninterrupted clock.
             self.bubble.raise_();self.bubble.activateWindow()
             if self.bubble.windowHandle():self.bubble.windowHandle().requestActivate()
-            QApplication.setActiveWindow(self.bubble)
             self.bubble.show_page('settings' if panel is self.settings_dialog else 'chat',panel)
-            if panel is self.chat_window and panel.pages.currentWidget() is panel.chat_body:panel.input.setFocus()
-            elif panel is self.settings_dialog:panel.tabs.tabBar().setFocus()
+            if self.chat_window is not None and panel is self.chat_window and panel.pages.currentWidget() is panel.chat_body:panel.input.setFocus()
+            elif self.settings_dialog is not None and panel is self.settings_dialog:panel.tabs.tabBar().setFocus()
             return
         self.sync_panel_flags();panel.showNormal();panel.raise_();panel.activateWindow()
     def set_option(self,attr,value):
@@ -835,13 +845,11 @@ class DesktopPet(EnhancedPet):
             try:self.say(message,6500)
             finally:self._priority=previous
     def toggle_bubble(self):self.set_option('bubble',not self.bubble.enabled)
-    def toggle_quota(self,value):self.set_option('quota_visible',value)
-    def quota(self):
-        self.refresh_quota()
+    def toggle_quota(self,checked):self.set_option('quota_visible',checked)
 
     def action_groups(self):
         return {tr('待机'):self.idles,tr('转向'):self.manifest.get('turnAnimations',[]),tr('移动'):self.manifest.get('moveAnimations',[]),
-            tr('点击回应'):self.manifest.get('clickAnimations') or [v for v in self.variants if v['id'] in ('01','08','09','10','11')],
+            tr('点击回应'):self.manifest.get('clickAnimations') or [v for v in self.variants if isinstance(v, dict) and v.get('id') in ('01','08','09','10','11')],
             tr('互动动作'):self.variants,tr('工作动作'):[v for v in self.manifest.get('workAnimations',[]) if v], tr('额度回应（不刷新数据）'):[self.manifest['quotaAnimation']] if self.manifest.get('quotaAnimation') else [],
             tr('拖拽'):[self.manifest['dragAnimation']] if self.manifest.get('dragAnimation') else [],
             tr('落地'):[self.manifest['landingAnimation']] if self.manifest.get('landingAnimation') else []}
@@ -904,20 +912,24 @@ class DesktopPet(EnhancedPet):
         except OSError:self.say('启动设置保存失败，请打开设置检查。',5000)
         if self.settings_dialog:self.settings_dialog.sync_from_pet(read_startup=True)
     def open_report(self):
-        if self.bubble.report is None:
+        report=getattr(self.bubble,'report',None)
+        if report is None:
             from daily_report import DailyReport
-            self.bubble.report=DailyReport(self.bubble)
-            self.bubble.report.refreshRequested.connect(self.refresh_report)
+            report=DailyReport(self.bubble)
+            self.bubble.report=report
+            report.refreshRequested.connect(self.refresh_report)
         self.throwing=False
-        self.bubble.report.set_snapshot(self.bubble.token_snapshot)
-        self.bubble.report.toggle()
+        report.set_snapshot(getattr(self.bubble,'token_snapshot',None))
+        report.toggle()
 
     def open_quota_comparison(self):
-        if self.bubble.report is None:
+        report=getattr(self.bubble,'report',None)
+        if report is None:
             from daily_report import DailyReport
-            self.bubble.report=DailyReport(self.bubble)
-            self.bubble.report.refreshRequested.connect(self.refresh_report)
-        report=self.bubble.report;report.set_snapshot(self.bubble.token_snapshot)
+            report=DailyReport(self.bubble)
+            self.bubble.report=report
+            report.refreshRequested.connect(self.refresh_report)
+        report.set_snapshot(getattr(self.bubble,'token_snapshot',None))
         report.set_page('cycle')
         if not report.requested:report.open()
 
@@ -938,23 +950,48 @@ class DesktopPet(EnhancedPet):
             self.chat_window=ChatWindow(self,STATE_DIR,embedded=True)
         self.show_panel(self.chat_window)
     def open_chat_service(self):
-        self.open_chat();self.chat_window.provider()
+        self.open_chat()
+        if self.chat_window:self.chat_window.provider()
     def open_shortcut(self):
         from quick_actions import action_info,website_url
         action=action_info(self.settings.get('capsule_action'))[0]
-        if action in ('chatgpt','website'):
+        if action in ('codex','chatgpt'):self.open_startup_animation()
+        elif action=='website':
             try:
-                url='https://chatgpt.com/' if action=='chatgpt' else website_url(self.settings.get('capsule_website'))
+                url=website_url(self.settings.get('capsule_website'))
                 if not QDesktopServices.openUrl(QUrl(url)):raise OSError('未能打开默认浏览器，请检查系统的浏览器设置。')
             except (ValueError,OSError) as error:self.say(str(error),6000)
-        elif action=='codex':self.open_assistant()
         elif action=='chat':self.open_chat()
         elif action=='settings':self.open_settings()
         elif action=='report':self.open_report()
         elif action=='refresh':self.bubble.request_refresh_all()
+    def open_startup_animation(self):
+        if getattr(self, '_opening_codex', False):
+            return
+        self._opening_codex = True
+        def _bg():
+            try:
+                from startup_animation_link import (
+                    is_codex_or_chatgpt_running,
+                    find_codex_window,
+                    bring_window_to_front,
+                    launch_startup_animation
+                )
+                if is_codex_or_chatgpt_running():
+                    hwnd = find_codex_window()
+                    if hwnd and bring_window_to_front(hwnd):
+                        return
+                if launch_startup_animation(restart=True, from_pet=True):
+                    return
+                self.codex_navigation.open()
+            except Exception:
+                try:self.codex_navigation.open()
+                except Exception:pass
+            finally:
+                self._opening_codex = False
+        threading.Thread(target=_bg, name='OpenStartupAnimationThread', daemon=True).start()
     def open_assistant(self):
-        try:self.codex_navigation.open()
-        except OSError as error:self.say(str(error),6000)
+        self.open_startup_animation()
     def open_conversation(self,session):
         self.recently_visited=getattr(self,'recently_visited',{});self.recently_visited[session]=time.monotonic()
         try:self.codex_navigation.open(session)
@@ -1129,7 +1166,8 @@ class DesktopPet(EnhancedPet):
     def cleanup_done(self,result):
         if not getattr(self,'_cleanup_exit_pending',False):QMessageBox.information(self.settings_dialog,'清理完成',f"已清理 {result['versions']} 个版本、{result['backups']} 份备份。")
     def cleanup_finished(self):
-        job=self._cleanup_job;self._cleanup_job=None;job.deleteLater()
+        job=self._cleanup_job;self._cleanup_job=None
+        if job:job.deleteLater()
         if getattr(self,'_cleanup_exit_pending',False):self.close()
 
     def backup_settings(self):
@@ -1167,7 +1205,7 @@ class DesktopPet(EnhancedPet):
             isolated_transition_preparation=True,cleared_native_landing=True,linked_report_motion=True,
             continuous_state_playback=True,sustained_animation_phase=self.sustained.phase,sustained_animation_cycles=self.sustained.cycles,
             natural_sustained_variants=False,semantic_sustained_loops=True,isolated_report_presentation=True,sustained_animation_variant=self.sustained.variant_index,
-            sustained_supported_actions=[i['id'] for i in self.manifest.get('workAnimations',[]) if i.get('sustained')],status_stability_seconds=self.continuous.stable_seconds,
+            sustained_supported_actions=[i['id'] for i in self.manifest.get('workAnimations',[]) if isinstance(i, dict) and i.get('sustained') and 'id' in i],status_stability_seconds=self.continuous.stable_seconds,
             asset_count=len(all_items(self.manifest)),work_animation_count=len([v for v in self.manifest.get('workAnimations',[]) if v]),
             semantic_work_actions=True,explicit_task_arrival_animation=True,current_animation=self.current.get('id') if self.current else None,
             sustained_work_response=True,status_action_interval=self.reactions.interval,animation_lifecycle_leases=len(self.reactions.leases),

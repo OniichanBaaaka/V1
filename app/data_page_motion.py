@@ -66,6 +66,7 @@ class PageFade(QWidget):
         if self.frame is None:return
         p=QPainter(self);self._paint(p)
     def _paint(self,p):
+        if self.frame is None:return
         if self.slide:
             paint_pages(p,self.rect(),self.frame,self.next_frame,self.progress,self.direction);return
         if self.fade_out:

@@ -81,7 +81,8 @@ def stage(release,app_root,state_dir,progress,cancel,opener=None):
     root=None
     if not candidate.card_only:
         root=candidate.ensure(tier,cancel,progress,opener or open_url)
-        validate_playback(root,candidate.catalog['tiers'][tier],cancel)
+        catalog = candidate.catalog or {}
+        validate_playback(root, catalog.get('tiers', {}).get(tier, {}), cancel)
     check_cancel(cancel)
     return dict(store=candidate,tier=tier,root=root,release=release)
 

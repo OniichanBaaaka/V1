@@ -21,8 +21,7 @@ class ResetCard(QWidget):
         self.setCursor(Qt.CursorShape.PointingHandCursor if dense else Qt.CursorShape.ArrowCursor)
         if dense:self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.timer=QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.refresh_time)
-        if with_refresh or dense:
-            from compact_bubble import action_button
+        from compact_bubble import action_button
         if dense:
             self.source_button=action_button('external',tr('打开 Codex Resets 公告网站'),parent=self,keyboard=True)
             self.source_button.setObjectName('reset_source')

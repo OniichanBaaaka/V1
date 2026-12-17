@@ -15,8 +15,9 @@ from PySide6.QtWidgets import QApplication,QWidget,QVBoxLayout,QHBoxLayout,QLabe
 from storage_locations import install_root
 ROOT=install_root()
 DATA=Path(os.environ.get('LOCALAPPDATA',str(Path.home())))/'BailongEnhanced'
+from typing import Any
 from desktop_core import VERSION
-def read_manifest(root=ROOT):
+def read_manifest(root=ROOT) -> dict[str, Any]:
     try:return json.loads((root/'installations.json').read_text(encoding='utf-8'))
     except (OSError,ValueError):return dict(current='',versions=[])
 def write_manifest(value,root=ROOT):
@@ -50,7 +51,7 @@ def install(payload,root=ROOT,startup=False,copy_installer=True,before_commit=No
     name=VERSION+'-'+time.strftime('%Y%m%d-%H%M%S')
     if (root/'versions'/name).exists():name+='-'+str(time.time_ns())
     dest=owned_destination(root,name);dest.mkdir(parents=True)
-    snapshot=None;journal=None;committed=False
+    snapshot=None;journal: dict[str, Any] | None=None;committed=False
     try:
         snapshot=capture_entries(root,system)
         journal=dict(phase='extracting',new_version=name,snapshot=snapshot,old_running=Path(old_running).parent.name if old_running else '')
@@ -69,9 +70,11 @@ def install(payload,root=ROOT,startup=False,copy_installer=True,before_commit=No
         if copy_installer and (getattr(sys,'frozen',False) or populate is not None):shutil.copy2(exe,maintenance)
         from shared_assets import share
         def register_shared(sha):
-            journal.setdefault('new_shared_objects',[]).append(sha);atomic(root/'deployment-journal.json',journal)
+            shared_objs: list[Any]=journal.setdefault('new_shared_objects',[])
+            shared_objs.append(sha);atomic(root/'deployment-journal.json',journal)
         shared=share(dest,root,register_shared)
-        if shared:manifest.setdefault('sharedAssets',{})[name]=shared
+        shared_map: dict[str, Any]=manifest.setdefault('sharedAssets',{})
+        if shared:shared_map[name]=shared
         journal['phase']='prepared';atomic(root/'deployment-journal.json',journal)
         if before_commit:
             ready=before_commit(exe,journal)
@@ -252,7 +255,7 @@ class Installer(QWidget):
             self.install_button.setText('关闭');self.install_button.setEnabled(True);self.install_button.clicked.disconnect();self.install_button.clicked.connect(self.close)
             QTimer.singleShot(4000,self.close);return
         self.exe=exe;self.status.setText('安装完成，已确认桌宠窗口与本地服务就绪。\n程序：'+exe)
-        self.install_button.setText('显示桌宠');self.install_button.setEnabled(True);self.install_button.clicked.disconnect();self.install_button.clicked.connect(lambda:os.startfile(self.exe))
+        self.install_button.setText('显示桌宠');self.install_button.setEnabled(True);self.install_button.clicked.disconnect();self.install_button.clicked.connect(lambda:os.startfile(self.exe) if self.exe else None)
     def failed(self,message):
         for button in self.maintenance_buttons:button.setEnabled(True)
         self.install_button.setEnabled(True);self.install_button.setText('重试部署' if self.quick else '安装 / 升级');self.status.setText('安装失败：'+message)
@@ -274,7 +277,8 @@ class Installer(QWidget):
             folder=checked_version(ROOT,others[0])
             from shared_assets import verify_version
             from deployment_state import verify_payload
-            verify_version(folder,m.get('sharedAssets',{}).get(others[0]));verify_payload(folder,others[0].split('-')[0])
+            shared_assets: dict[str, Any]=m.get('sharedAssets') or {}
+            verify_version(folder,shared_assets.get(others[0]));verify_payload(folder,others[0].split('-')[0])
             from deployment_state import atomic
             atomic(ROOT/'maintenance-journal.json',dict(operation='rollback',snapshot=snapshot))
             register(folder/'BailongEnhanced.exe',folder/'白龙安装管理.exe',self.startup.isChecked())
@@ -316,11 +320,14 @@ class Installer(QWidget):
                 subprocess.run([str(active/'BailongEnhanced.exe'),'--quit'],timeout=20,creationflags=0x08000000)
             # Keep our running maintenance version until process exit; other versions can be removed.
             current_exe=Path(sys.executable).resolve()
-            for version in list(m['versions']):
+            versions_list: list[Any]=m.get('versions') or []
+            shared_assets: dict[str, Any]=m.get('sharedAssets') or {}
+            for version in list(versions_list):
                 folder=owned_destination(ROOT,version)
                 if not current_exe.is_relative_to(folder):
                     if folder.exists():shutil.rmtree(folder)
-                    m['versions'].remove(version);m.get('sharedAssets',{}).pop(version,None)
+                    if version in versions_list:versions_list.remove(version)
+                    shared_assets.pop(version,None)
                     if m.get('current')==version:m['current']=''
                     write_manifest(m)
             startup=Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Startup'
@@ -350,7 +357,9 @@ class Installer(QWidget):
         else:event.accept()
 
 def maintenance_main():
-    app=QApplication.instance() or QApplication(sys.argv);app.setQuitOnLastWindowClosed(True)
+    app=QApplication.instance()
+    if not isinstance(app, QApplication):app=QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(True)
     window=Installer(maintenance=True);window.show()
     if '--maintenance-smoke' in sys.argv:
         index=sys.argv.index('--maintenance-smoke')

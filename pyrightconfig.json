@@ -3,5 +3,16 @@
   "venv": ".venv",
   "extraPaths": [
     "app"
+  ],
+  "include": [
+    "app"
+  ],
+  "exclude": [
+    "app/test_*.py",
+    "scratch",
+    "tools",
+    "build",
+    "dist",
+    "node_modules"
   ]
 }

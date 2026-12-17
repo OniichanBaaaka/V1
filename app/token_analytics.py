@@ -124,15 +124,15 @@ def report_snapshot(db,now):
     rows=list(db.execute("SELECT date(stamp,'unixepoch','localtime'),model,SUM(tokens),SUM(input_tokens),SUM(output_tokens),MIN(known) FROM usage WHERE stamp<=? GROUP BY 1,2 ORDER BY 1,2",(now,)))
     daily=[dict(day=d,model=m or UNKNOWN,total=t,input=i,output=o,known=bool(k)) for d,m,t,i,o,k in rows]
     model_totals={}
-    for r in daily:model_totals[r['model']]=model_totals.get(r['model'],0)+r['total']
+    for r in daily:model_totals[r['model']]=model_totals.get(r['model'],0)+int(r['total'])
     sessions=db.execute("SELECT COUNT(DISTINCT session) FROM usage WHERE stamp<=? AND session!=''",(now,)).fetchone()[0]
     messages=db.execute('SELECT COUNT(*) FROM messages WHERE stamp>=? AND stamp<?',(start.timestamp(),end.timestamp())).fetchone()[0]
     hours=[0]*24
     for h,t in db.execute("SELECT strftime('%H',stamp,'unixepoch','localtime'),SUM(tokens) FROM usage WHERE stamp>=? AND stamp<? GROUP BY 1",(start.timestamp(),end.timestamp())):hours[int(h)]=t
-    total=sum(r['total'] for r in daily)
+    total=sum(int(r['total']) for r in daily)
     return dict(day=start.strftime('%Y-%m-%d'),hours=hours,daily_models=daily,
                 sessions=sessions,active_days=len({r['day'] for r in daily}),all_total=total,
-                favorite_model=max(model_totals,key=model_totals.get) if model_totals else '暂无记录',
+                favorite_model=max(model_totals,key=lambda k: model_totals[k]) if model_totals else '暂无记录',
                 messages=messages,yesterday_total=sum(hours),peak_hour=max(range(24),key=lambda h:hours[h]) if any(hours) else None,
                 metadata_incomplete=bool(db.execute("SELECT 1 FROM usage WHERE stamp<=? AND (session='' OR model=?) LIMIT 1",(now,UNKNOWN)).fetchone()))
 

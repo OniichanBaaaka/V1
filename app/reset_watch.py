@@ -222,7 +222,7 @@ class ResetTracker:
         if candidate and candidate['id'] not in resolved:
             if pending is None or candidate.get('announced',0)>=pending.get('announced',0):pending=candidate
         confirmation=next((e for e in feed['events'] if pending and confirms(e,pending)),None)
-        if confirmation:
+        if confirmation and pending:
             resolved=list(dict.fromkeys([pending['id']]+resolved))[:128]
             pending=None
         snapshot={'scheduled':pending,'pending':pending,'latest':feed['events'][0] if feed['events'] else None,'checked':now}

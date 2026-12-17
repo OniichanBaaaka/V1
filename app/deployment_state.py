@@ -67,7 +67,7 @@ def restore_entries(root,snapshot,system):
                         raise
                 for name in current:winreg.DeleteValue(key,name)
                 for name,value,kind in old:
-                    if isinstance(value,dict) and 'bytes' in value:value=base64.b64decode(value['bytes'])
+                    if isinstance(value,dict):value=base64.b64decode(value.get('bytes',''))
                     winreg.SetValueEx(key,name,0,kind,value)
 
 def owned_destination(root,name):

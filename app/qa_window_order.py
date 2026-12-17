@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 from PySide6.QtCore import Qt,QTimer,QPoint
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication,QDialog
+from PySide6.QtWidgets import QApplication,QDialog,QMenu
 from desktop import DesktopPet
 from pet import ROOT
 
@@ -28,7 +28,7 @@ def main():
         evidence={'old_unowned_dialog_below_pet':above(pet,legacy)};legacy.close();legacy.deleteLater()
         def click_settings():
             menu=app.activePopupWidget()
-            if menu:
+            if isinstance(menu, QMenu):
                 action=next(a for a in menu.actions() if a.text()=='桌宠设置…')
                 QTest.mouseClick(menu,Qt.MouseButton.LeftButton,pos=menu.actionGeometry(action).center())
         def inspect_open_menu():
@@ -38,16 +38,17 @@ def main():
         QTimer.singleShot(800,inspect_open_menu)
         QTimer.singleShot(1100,click_settings);pet.context_menu(QPoint(650,550));QTest.qWait(200)
         panel=pet.settings_dialog
-        evidence.update(settings_owned=panel.parentWidget() is pet,settings_above_pet_after_menu=above(panel,pet))
-        for _ in range(4):pet.flush_status();pet.position_bubble();QTest.qWait(200)
-        evidence['settings_above_bubble_after_updates']=above(panel,pet.bubble)
-        # Also exercise applying the topmost checkbox while the dialog is open.
-        pet.apply_settings({'on_top':False});QTest.qWait(100);pet.apply_settings({'on_top':True});QTest.qWait(150)
-        evidence['settings_above_pet_after_toggle']=above(panel,pet)
-        panel.hide();pet.open_settings();QTest.qWait(100);evidence['reopen_above_pet']=above(panel,pet)
-        for index in range(2):
-            QTimer.singleShot(150,click_settings);pet.context_menu(QPoint(650,550));QTest.qWait(150)
-            evidence['repeat_menu_'+str(index+1)]=above(panel,pet) and above(panel,pet.bubble)
+        if panel is not None:
+            evidence.update(settings_owned=panel.parentWidget() is pet,settings_above_pet_after_menu=above(panel,pet))
+            for _ in range(4):pet.flush_status();pet.position_bubble();QTest.qWait(200)
+            evidence['settings_above_bubble_after_updates']=above(panel,pet.bubble)
+            # Also exercise applying the topmost checkbox while the dialog is open.
+            pet.apply_settings({'on_top':False});QTest.qWait(100);pet.apply_settings({'on_top':True});QTest.qWait(150)
+            evidence['settings_above_pet_after_toggle']=above(panel,pet)
+            panel.hide();pet.open_settings();QTest.qWait(100);evidence['reopen_above_pet']=above(panel,pet)
+            for index in range(2):
+                QTimer.singleShot(150,click_settings);pet.context_menu(QPoint(650,550));QTest.qWait(150)
+                evidence['repeat_menu_'+str(index+1)]=above(panel,pet) and above(panel,pet.bubble)
         out=ROOT/'验收截图/窗口层级.json';out.write_text(json.dumps(evidence,ensure_ascii=False,indent=2),encoding='utf-8')
         pet.close();app.processEvents()
         for p in reversed(patches):p.stop()

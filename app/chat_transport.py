@@ -48,7 +48,7 @@ class ChatStream(QObject):
         reply = self.reply
         reply.readyRead.connect(lambda: self.read(reply))
         reply.finished.connect(lambda: self.finish(reply))
-        self.timer.start(provider['timeout']*1000)
+        self.timer.start(int(provider['timeout'])*1000)
 
     def read(self, reply):
         if self.cancelled or reply is not self.reply:

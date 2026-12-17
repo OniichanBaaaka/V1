@@ -1,3 +1,4 @@
+# pyright: reportOptionalMemberAccess=false, reportOptionalSubscript=false
 import os
 os.environ['QT_QPA_PLATFORM']='offscreen'
 import copy,tempfile,time,unittest
@@ -111,5 +112,18 @@ class DesktopContinuousTests(unittest.TestCase):
         self.assert_lifecycle_exit('complete')
     def test_new_turn_cannot_reuse_old_turn_loop(self):
         self.assert_lifecycle_exit('new-turn')
+    def test_sustained_boundary_none_frame_does_not_crash(self):
+        now=self.working_body();p=self.pet
+        with patch.object(p.sustained,'boundary',return_value=(None,False)):
+            self.frame_at(now+6,True)
+        self.assertIsNotNone(p.current)
+    def test_sustained_frame_with_none_desired_or_owner_does_not_crash(self):
+        now=self.working_body();p=self.pet
+        with patch.object(p.continuous,'target',return_value=None):
+            self.frame_at(now+6)
+        self.assertTrue(p.sustained.exit_requested)
+        p.sustained.owner=None
+        self.frame_at(now+6.1)
 
 if __name__=='__main__':unittest.main()
+

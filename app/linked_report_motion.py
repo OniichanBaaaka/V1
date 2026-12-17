@@ -1,5 +1,5 @@
 """Keep an open report attached to the visible card, never its native canvas."""
-from PySide6.QtCore import QObject,QRect,QRectF,QPoint,QTimer,Qt
+from PySide6.QtCore import QObject,QRect,QRectF,QPoint,QPointF,QTimer,Qt
 from PySide6.QtGui import QPixmap,QPainter,QRegion
 from PySide6.QtWidgets import QWidget
 from panel_transition import NativeLanding,present_barrier
@@ -8,6 +8,14 @@ from spring_motion import container_progress,stage
 from card_motion import paint_card
 
 class LinkedReportMotion(QObject):
+    old: QPixmap | None
+    new: QPixmap | None
+    start: QRectF | None
+    end: QRectF | None
+    canvas: QRect | None
+    frame: QPixmap | None
+    weighted: QPixmap | None
+    tracked_rect: QRectF | None
     def __init__(self,report):
         super().__init__(report);self.report=report;self.active=False;self.committed=False;self.progress=0.
         self.old=None;self.new=None;self.start=None;self.end=None;self.canvas=None
@@ -64,13 +72,14 @@ class LinkedReportMotion(QObject):
             r.setUpdatesEnabled(enabled)
             self.new=self.capture();r.setUpdatesEnabled(False)
             self.end=QRectF(target)
+            if self.start is None:return
             self.canvas=self.start.united(self.end).adjusted(-r.PAD,-r.PAD,r.PAD,r.PAD).toAlignedRect()
             self.committed=True
             ratio=r.devicePixelRatioF();self.frame=QPixmap(pixel_size(self.canvas.width(),ratio),pixel_size(self.canvas.height(),ratio));self.frame.setDevicePixelRatio(ratio);self.weighted=QPixmap(self.frame.size());self.weighted.setDevicePixelRatio(ratio)
         finally:r.setUpdatesEnabled(enabled)
         self.render_frame();self.landing.present(self.frame,self.canvas);self.park(self.shield)
     def geometry(self,time=None):
-        if not self.committed:return self.start
+        if not self.committed or self.start is None or self.end is None:return self.start
         if self.tracked_rect is not None:return self.tracked_rect
         time=self.progress if time is None else time;f=container_progress(time);a,z=self.start,self.end
         return QRectF(a.x()+(z.x()-a.x())*f,a.y()+(z.y()-a.y())*f,a.width()+(z.width()-a.width())*f,a.height()+(z.height()-a.height())*f)
@@ -91,9 +100,14 @@ class LinkedReportMotion(QObject):
     def paint(self,p):
         if self.progress<=0. or self.progress>=1.:
             rect,image=(self.start,self.old) if self.progress<=0. else (self.end,self.new)
-            screen=self.report.screen();origin=screen.geometry().topLeft() if screen else QPoint()
-            p.drawPixmap(raster_offset(rect.topLeft(),self.canvas.topLeft(),p.device().devicePixelRatioF(),origin),image);return
-        rect=self.geometry().translated(-self.canvas.x(),-self.canvas.y())
+            screen=self.report.screen();origin=QPointF(screen.geometry().topLeft()) if screen else QPointF()
+            dev=p.device();ratio=dev.devicePixelRatioF() if dev else 1.0
+            if rect is not None and self.canvas is not None and image is not None:
+                p.drawPixmap(raster_offset(QPointF(rect.topLeft()),QPointF(self.canvas.topLeft()),ratio,origin),image)
+            return
+        geom=self.geometry()
+        if geom is None or self.canvas is None or self.old is None or self.new is None or self.weighted is None:return
+        rect=geom.translated(-self.canvas.x(),-self.canvas.y())
         p.save()
         from PySide6.QtGui import QPainterPath
         path=QPainterPath();path.addRoundedRect(rect,18,18);p.setClipPath(path);p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -111,6 +125,7 @@ class LinkedReportMotion(QObject):
         tracking=self.status_tracking
         if tracking and self.tracked_rect is not None:self.end=QRectF(self.tracked_rect)
         self.status_tracking=False;self.tracked_rect=None
+        if self.end is None:return
         end=self.end.toRect();native=end.adjusted(-r.PAD,-r.PAD,r.PAD,r.PAD)
         if r._pending_rebuild or tracking:
             enabled=r.updatesEnabled();r.setUpdatesEnabled(False)

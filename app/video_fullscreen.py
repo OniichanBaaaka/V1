@@ -137,6 +137,7 @@ class BrowserVideoProbe:
         self.condition=self.uia.CreateOrCondition(condition,self.uia.CreatePropertyCondition(self.types.UIA_ControlTypePropertyId,50026))
         self.controls=self.uia.CreateOrCondition(self.uia.CreatePropertyCondition(self.types.UIA_ControlTypePropertyId,50000),self.uia.CreatePropertyCondition(self.types.UIA_ControlTypePropertyId,50015))
     def media_controls(self,element,rect):
+        if not self.types:return False
         controls=element.FindAll(self.types.TreeScope_Descendants,self.controls)
         full=play=seek=False
         for i in range(min(controls.Length,80)):
@@ -155,7 +156,9 @@ class BrowserVideoProbe:
         return False
     def video(self,hwnd,monitor):
         try:
-            self.ensure();root=self.uia.ElementFromHandle(hwnd)
+            self.ensure()
+            if not self.uia or not self.types:return False
+            root=self.uia.ElementFromHandle(hwnd)
             elements=root.FindAll(self.types.TreeScope_Descendants,self.condition)
             found=False
             for i in range(min(elements.Length,32)):
@@ -190,7 +193,7 @@ class VideoProbe:
             frame.update(video=True,reason='player')
         elif frame['process']=='firefox.exe':
             frame.update(video=self.browser.firefox_video(frame['hwnd'],frame['monitor']),reason='firefox_ia2')
-        elif frame['process'] in BROWSERS or frame['cls'].startswith('Chrome_WidgetWin'):
+        elif frame['process'] in BROWSERS or str(frame.get('cls','')).startswith('Chrome_WidgetWin'):
             frame.update(video=self.browser.video(frame['hwnd'],frame['monitor']),reason='browser')
         return frame
 

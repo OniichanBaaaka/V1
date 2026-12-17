@@ -1,5 +1,6 @@
 """Portable Codex discovery; inspect paths and capabilities, never credentials."""
 import os,json,shutil,subprocess,sys,time
+from typing import Any
 from pathlib import Path
 from functools import lru_cache
 
@@ -151,18 +152,18 @@ def check_connection(query_quota=True,cancel=None):
         from wsl_codex import running
         online=running(saved_paths().get('wsl_distro',''))
         if not online:
-            report=dict(version=VERSION,checked=time.time(),source='wsl',wsl_distro=saved_paths().get('wsl_distro',''),wsl_running=False,codex_home=str(home),home_exists=False,session_log_found=False,cli_found=False,quota_read=False,capabilities={key:sample('unavailable','wsl_stopped') for key in ('tasks','completion','read','quota','tokens','compaction')})
+            report: dict[str, Any]=dict(version=VERSION,checked=time.time(),source='wsl',wsl_distro=saved_paths().get('wsl_distro',''),wsl_running=False,codex_home=str(home),home_exists=False,session_log_found=False,cli_found=False,quota_read=False,capabilities={key:sample('unavailable','wsl_stopped') for key in ('tasks','completion','read','quota','tokens','compaction')})
             report['summary']=connection_summary(report);return report
     read=read_tracking_probe(home)
-    report=dict(version=VERSION,checked=time.time(),desktop_open=codex_desktop_open(),codex_home=str(home),home_exists=home.is_dir(),sessions_exists=(home/'sessions').is_dir(),read_tracking_available=read['state']=='available',cli_found=False,quota_read=False,capabilities={'read':read})
+    report: dict[str, Any]=dict(version=VERSION,checked=time.time(),desktop_open=codex_desktop_open(),codex_home=str(home),home_exists=home.is_dir(),sessions_exists=(home/'sessions').is_dir(),read_tracking_available=read['state']=='available',cli_found=False,quota_read=False,capabilities={'read':read})
     report.update(source='wsl' if wsl else 'windows',wsl_distro=saved_paths().get('wsl_distro','') if wsl else '',wsl_running=wsl)
     if report['desktop_open'] is False and read['state']=='available':read.update(state='degraded',code='codex_closed')
     try:report['cli']=find_executable();report['cli_found']=True
     except RuntimeError as error:report['cli_error']=str(error)
     try:
         from enhanced_core import RolloutTail
-        tail=RolloutTail(home);tail.poll();status=dict(tail.health)
-        if status['state']=='available':status['success_at']=time.time()
+        tail=RolloutTail(home);tail.poll();status: dict[str, Any]=dict(tail.health)
+        if status.get('state')=='available':status['success_at']=time.time()
         report['session_log_found']=bool(tail.files)
         report['capabilities'].update(tasks=status,completion=dict(status))
     except Exception:

@@ -3,6 +3,7 @@ import json
 import tempfile
 import threading
 import time
+from typing import Any
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -13,13 +14,14 @@ def run(output):
     from chat_config import load_chat_config, save_chat_config, load_provider_key
     from chat_window import ProviderDialog, ChatWindow
     from version import VERSION
-    app = QApplication.instance() or QApplication([])
+    app = QApplication.instance()
+    if not isinstance(app, QApplication):app = QApplication([])
     from typography import install_ui_font
     install_ui_font(app)
     app.setQuitOnLastWindowClosed(False)
     requested = []
     class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args):pass
+        def log_message(self, format, *args):pass
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             requested.append(self.path)
@@ -57,7 +59,10 @@ def run(output):
             reopened.resize(530,650);reopened.show();app.processEvents()
             reopened.grab().save(str(Path(output).with_suffix('.png')))
             reopened.hide();reopened.deleteLater()
-            pet=QWidget();pet.settings={};pet.manifest={}
+            class DummyPet(QWidget):
+                settings: dict[str, Any] = {}
+                manifest: dict[str, Any] = {}
+            pet=DummyPet()
             chat=ChatWindow(pet,root,embedded=True)
             for case in ('stream','json','auth'):
                 config=load_chat_config(root);config['providers'][0]['model']=case
@@ -67,13 +72,16 @@ def run(output):
                 while chat.busy and time.perf_counter()<deadline:
                     app.processEvents();time.sleep(.005)
                 assert not chat.busy,case
+                messages_raw = chat.session.get('messages')
+                messages_list = messages_raw if isinstance(messages_raw, list) else []
+                last_msg: dict[str, Any] = messages_list[-1]
                 if case=='auth':
                     assert '密钥无效' in chat.status.text()
                     assert 'isolated-chat-probe-key' not in chat.status.text()
-                    assert chat.session['messages'][-1]['role']=='user'
+                    assert last_msg['role']=='user'
                 else:
-                    assert chat.session['messages'][-1]['role']=='assistant'
-                    assert '验证成功' in chat.session['messages'][-1]['content']
+                    assert last_msg['role']=='assistant'
+                    assert '验证成功' in last_msg['content']
                 proof[case+'CompleteFlow']=True
             assert requested==['/v1/chat/completions']*3
             chat.shutdown();chat.deleteLater();pet.deleteLater();app.processEvents()

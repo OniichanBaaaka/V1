@@ -35,8 +35,10 @@ class HintBubble(QWidget):
         # raising an unrelated Tool surface does not establish that hierarchy.
         self.winId()
         if owner is not None:owner.winId()
-        parent=owner.windowHandle() if owner is not None else None
-        if self.windowHandle().transientParent() is not parent:self.windowHandle().setTransientParent(parent)
+        handle=self.windowHandle()
+        if handle is not None:
+            parent=owner.windowHandle() if owner is not None else None
+            if parent is not None and handle.transientParent() is not parent:handle.setTransientParent(parent)
         area=screen.availableGeometry();cx=anchor.center().x()
         left=max(area.left()+2,min(cx-width//2,area.right()-width-1))
         edge=anchor.top() if card_top is None else card_top
@@ -125,10 +127,12 @@ class HeaderHints(QObject):
         self.dismiss(True)
 
     def _show(self):
-        b=self.parent();button=self._target();transition=getattr(b,'size_transition',None)
+        b=self.parent()
+        if not isinstance(b,QWidget):self.dismiss(True);return
+        button=self._target();transition=getattr(b,'size_transition',None)
         if button is None or not b.isVisible() or (transition and (transition.running or transition.preparing)):
             self.dismiss(True);return
-        text=str(button.property('headerActionHint') or '')[:4]
+        text=str(button.property('headerActionHint') or '')[:30]
         if not text:self.dismiss(True);return
         point=button.mapToGlobal(QPoint());anchor=QRect(point,button.size())
         report=getattr(b,'report',None)
@@ -139,7 +143,9 @@ class HeaderHints(QObject):
 
     def eventFilter(self,obj,event):
         if not isinstance(obj,QWidget):return False
-        b=self.parent();kind=event.type()
+        b=self.parent()
+        if not isinstance(b,QWidget):return False
+        kind=event.type()
         if obj is b and (kind in (QEvent.Type.Hide,QEvent.Type.Close) or (kind in (QEvent.Type.Move,QEvent.Type.Resize) and not self.rebuilding)):self.dismiss(True)
         if obj is not b and not b.isAncestorOf(obj):return False
         if kind==QEvent.Type.ToolTip:

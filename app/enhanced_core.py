@@ -79,7 +79,7 @@ def windows_from_limits(limits):
             continue
         if not isinstance(minutes, (int, float)) or minutes <= 0:
             continue
-        name = {300: '5小时', 10080: '一周'}.get(minutes, f'{minutes:g}分钟')
+        name = {300: '5小时', 10080: '一周'}.get(int(minutes), f'{minutes:g}分钟')
         window={'name': name, 'remaining': round(100-used, 1),
                 'resetsAt': item.get('resetsAt', item.get('resets_at'))}
         plan=limits.get('planType',limits.get('plan_type'))
@@ -265,7 +265,7 @@ class ActivityReducer:
                 while len(s.calls)>64:s.calls.pop(next(iter(s.calls)))
                 s.display=operation_label(kinds)
             elif kind=='event_msg' and typ=='item_completed':
-                item=p.get('item') or {};it=item.get('type')
+                item=p.get('item') or {};it=str(item.get('type') or '')
                 kinds={'CommandExecution':['execute'],'FileChange':['edit'],'WebSearch':['research'],'McpToolCall':operation_kinds(item),'Extension':['tool']}.get(it)
                 if kinds:s.display=operation_label(kinds,True,item.get('status') in ('failed','error'))
             elif s.state=='thinking':s.display='正在思考下一步'
@@ -283,7 +283,7 @@ class ActivityReducer:
                 kinds=operation_kinds(p)
                 activity=next((v for v in ('edit','read','research','execute') if v in kinds),tool_activity(p.get('name','')))
             elif kind=='event_msg' and typ=='item_completed':
-                item=p.get('item') or {};it=item.get('type')
+                item=p.get('item') or {};it=str(item.get('type') or '')
                 activity='retry' if item.get('status') in ('failed','error') else {'CommandExecution':'execute','FileChange':'edit','WebSearch':'research','McpToolCall':tool_activity(item.get('name',item.get('tool_name','')))}.get(it,'commentary')
             events.append(self._status(sid,s,activity,user_message,kind=='event_msg' and typ in ('task_started','turn_started')))
         return events
@@ -294,7 +294,7 @@ class RolloutTail:
     def __init__(self, home=None):
         from log_catalog import LogCatalog
         self.home=__import__('codex_connection').data_home(home);self.reducer=ActivityReducer()
-        self.catalog=LogCatalog(self.home);self.files={};self.last_scan=0;self.seeded=False
+        self.catalog=LogCatalog(self.home);self.files={};self.last_scan: float=0.0;self.seeded=False
         self.health=dict(state='unknown',code='starting');self.pins=set();self.generation=None
         self.discovered=set();self.file_ids={};self.queue=[];self.by_id={}
     def set_pins(self,ids):self.pins={session_id(s) for s in ids}
@@ -327,13 +327,15 @@ class RolloutTail:
             is_new=path in live_new and (self.home/'sessions') in path.parents
             if canonical!=sid and canonical in self.reducer.sessions and sid not in self.reducer.sessions:
                 self.reducer.sessions[sid]=self.reducer.sessions.pop(canonical)
+            st = None
             try:
                 st=path.stat();recognized=False
                 with path.open('rb') as header:meta=json.loads(header.readline(4*1024*1024))
                 if isinstance(meta,dict) and meta.get('type')=='session_meta':
                     self.reducer.apply(sid,meta,historical=True);recognized=True
-            except (ValueError,UnicodeError):recognized=False
+            except ValueError:recognized=False
             except OSError:errors+=1;continue
+            if st is None:continue
             self.files[path]=dict(sid=sid,offset=0 if is_new else max(0,st.st_size-512000),buffer=b'',history=not is_new,
                 skip=not is_new and st.st_size>512000,recognized=recognized,touched=now,discovery_cutoff=st.st_ctime if is_new else None)
         for path,state in list(self.files.items()):
@@ -359,7 +361,7 @@ class RolloutTail:
                 self.reducer.sessions[sid]=self.reducer.sessions.pop(canonical)
             for line in lines:
                 try:obj=json.loads(line)
-                except (ValueError,UnicodeError):continue
+                except ValueError:continue
                 if not isinstance(obj,dict):continue
                 if obj.get('type') in ('session_meta','event_msg','response_item','turn_context'):state['recognized']=True
                 historical=state['history'] or (state.get('discovery_cutoff') is not None and safe_time(obj.get('timestamp'))<state['discovery_cutoff'])

@@ -8,21 +8,22 @@ import copy
 import json
 import uuid
 from pathlib import Path
+from typing import Any
 
 from desktop_core import atomic_json
 from desktop_services import SecretStore
 
-CHAT_DEFAULT=dict(providers=[],active='',system_prompt='你是白龙娘，是陪伴用户工作的桌面伙伴。用自然、简洁的中文回应。',history_messages=40,history_chars=24000)
+CHAT_DEFAULT: dict[str, Any]=dict(providers=[],active='',system_prompt='你是白龙娘，是陪伴用户工作的桌面伙伴。用自然、简洁的中文回应。',history_messages=40,history_chars=24000)
 
 
 def _invalid():
     return OSError('chat.json 结构损坏；请从用户数据备份恢复，原文件未改动。')
 
 
-def _validated(value):
+def _validated(value) -> dict[str, Any]:
     if not isinstance(value,dict):raise _invalid()
     try:
-        result=copy.deepcopy(CHAT_DEFAULT);result.update(copy.deepcopy(value))
+        result: dict[str, Any]=copy.deepcopy(CHAT_DEFAULT);result.update(copy.deepcopy(value))
     except RecursionError:raise _invalid() from None
     if not isinstance(result['providers'],list):raise _invalid()
     for name in ('active','system_prompt'):
@@ -45,7 +46,7 @@ def _validated(value):
     return result
 
 
-def load_chat_config(root):
+def load_chat_config(root) -> dict[str, Any]:
     path=Path(root)/'chat.json'
     try:value=json.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:return copy.deepcopy(CHAT_DEFAULT)

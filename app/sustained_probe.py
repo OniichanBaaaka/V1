@@ -7,9 +7,11 @@ from PySide6.QtWidgets import QApplication
 def run(destination):
     from desktop import DesktopPet
     from desktop_core import VERSION
-    app=QApplication.instance() or QApplication([]);app.setQuitOnLastWindowClosed(False)
+    app=QApplication.instance()
+    if not isinstance(app, QApplication):app=QApplication([])
+    app.setQuitOnLastWindowClosed(False)
     pet=DesktopPet(monitor=False);pet.apply_settings(dict(wandering=False,random_actions=False,self_talk=False,video_fullscreen_yield=False,update_checks=False))
-    pet.notify=lambda *args:None;pet.refresh_quota=lambda *args:None
+    pet.notify=lambda title='',text='':None;pet.refresh_quota=lambda *args:None
     pet.show();started=time.monotonic();records=[];checks={};stage=0;last=None;maximum_queue=0;maximum_cache=0;last_sample=started;maximum_gap=0.;transient_started=0.;cycles_before_transient=0
     def status(state,activity=''):
         pet.on_activity(dict(kind='status',session='probe-main',turn='probe-turn',state=state,activity=activity,text='验收状态',active=1))
@@ -54,11 +56,12 @@ def run(destination):
                 checks['boundedQueue']=maximum_queue<=6;checks['boundedCache']=maximum_cache<=pet.player.loop_cache.limit
                 checks['decoderHealthy']=pet.decode_error is None
                 # All middle body repeats are forward ranges, never entrance.
+                from typing import Any
                 from sustained_assets import profile_paths
-                profiles={i['id']:profile_paths(pet.asset_root,i) for i in pet.manifest['workAnimations'] if i.get('sustained')}
+                profiles: dict[str, dict[str, Any]]={i['id']:p for i in pet.manifest['workAnimations'] if (p := profile_paths(pet.asset_root,i)) is not None}
                 checks['repeatRangesDoNotReplayEntrance']=all(r['rangeStart']<=r['frame']<=profiles[r['action']]['end'] for r in records if r['phase']=='body') and all(sum(r['action']==key and r['phase']=='enter' for r in records)==1 for key in profiles)
                 checks['authoredSteadyRangesOnly']=all(
-                    {r['rangeStart'] for r in records if r['action']==key and r['phase']=='body'}=={profile['start']}
+                    {r['rangeStart'] for r in records if r['action']==key and r['phase']=='body'}=={int(profile['start'])}
                     and all(r['cycleSpeed']==1. for r in records if r['action']==key and r['phase']=='body')
                     for key,profile in profiles.items() if profile.get('steadyProp'))
                 finish();return

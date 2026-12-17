@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 import psutil
+from typing import Any
 
 POLL_SECONDS=2
 WATCH_FLAG='--watch-codex'
@@ -130,7 +131,7 @@ def main():
     handle=kernel.CreateMutexW(None,False,'Local\\BailongCodexSyncV1')
     if not handle:return 1
     if ctypes.get_last_error()==183:kernel.CloseHandle(handle);return 0
-    gate=LaunchGate();state=dict(pid=os.getpid(),started=time.time(),launches=0)
+    gate=LaunchGate();state: dict[str, Any]=dict(pid=os.getpid(),started=time.time(),launches=0)
     path=data_dir()/'codex-watch-state.json';replacement=None
     try:
         while enabled():

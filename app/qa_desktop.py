@@ -29,9 +29,11 @@ def main():
         timer=QTimer();timer.timeout.connect(sample);timer.start(500)
         def capture():
             pet.grab().save(str(qa/'角色.png'));pet.bubble.grab().save(str(qa/'气泡.png'))
-            pet.settings_dialog.grab().save(str(qa/'设置.png'))
-            pet.settings_dialog.tabs.setCurrentIndex(1)
-            pet.chat_window.grab().save(str(qa/'聊天.png'))
+            if pet.settings_dialog:
+                pet.settings_dialog.grab().save(str(qa/'设置.png'))
+                pet.settings_dialog.tabs.setCurrentIndex(1)
+            if pet.chat_window:
+                pet.chat_window.grab().save(str(qa/'聊天.png'))
             pet.record_state();result=json.loads((tmp/'runtime.json').read_text(encoding='utf-8'));result.update(startup_seconds=round(elapsed,3),rss_samples=measurements)
             (qa/'性能.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
             pet.close();app.quit()

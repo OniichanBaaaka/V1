@@ -7,6 +7,7 @@ import json
 import math
 import time
 from datetime import datetime
+from typing import Any
 
 WEEK=604800
 
@@ -53,7 +54,7 @@ def record_line(db,line):
         from token_analytics import stamp_of
         stamp=stamp_of(obj)
         for w in windows_from_limits(limits):
-            if w['name']=='一周':store(db,stamp,w.get('resetsAt'),w['remaining'],plan=limits.get('plan_type'))
+            if w['name']=='一周':store(db,stamp,w.get('resetsAt'),w['remaining'],plan=str(limits.get('plan_type') or ''))
     except (ValueError,TypeError,AttributeError):return
 
 
@@ -91,12 +92,12 @@ def import_step(db,files,stop=lambda:False,seconds=.3,max_bytes=64*1024*1024):
 
 def partition(samples):
     """Confirm rises before they affect a cycle; concurrent logs can lag."""
-    cycles=[];current=None;last=None
+    cycles: list[dict[str, Any]]=[];current: dict[str, Any] | None=None;last: Any=None
     for sample in samples:
         stamp,deadline,remaining,source,plan,boundary,kind=sample
         if not valid_sample(stamp,deadline,remaining):continue
         if last and stamp<=last[0]:continue
-        change='';candidate=None
+        change='';candidate: Any=None
         if current:
             if deadline<current['deadline']-1800:continue  # An old concurrent log arrived late.
             candidate=current.pop('rise_candidate',None)
@@ -267,19 +268,19 @@ def anomaly(cycles,now=None,decline_threshold=10,increase_threshold=15):
 def visible_anomaly(snapshot,windows,now=None,decline_threshold=10,increase_threshold=15):
     """Do not display an older-cycle warning while new quota/Token data arrive."""
     now=time.time() if now is None else now
-    snapshot=snapshot or {};history=snapshot.get('quota_history') or {};warning=history.get('anomaly')
+    snapshot=snapshot or {};history=snapshot.get('quota_history') or {};warning: dict[str, Any] | None=history.get('anomaly')
     if history.get('cycles'):
         warning=anomaly(history['cycles'],now,decline_threshold,increase_threshold)
-    if not warning or -decline_threshold<warning.get('change',0)<increase_threshold or any(snapshot.get(k) for k in ('partial','unavailable','refresh_failed')):return None
+    if not warning or -decline_threshold<float(warning.get('change',0))<increase_threshold or any(snapshot.get(k) for k in ('partial','unavailable','refresh_failed')):return None
     if history.get('pending') or history.get('partial'):return None
     week=next((w for w in windows if w.get('name')=='一周'),None)
     if not week or week.get('plan')!=warning['plan']:return None
     from reset_watch import epoch
     deadline=epoch(week.get('resetsAt'))
-    if not deadline or deadline<=now or abs(deadline-warning['reset_at'])>1800:return None
+    if not deadline or deadline<=now or abs(deadline-float(warning['reset_at']))>1800:return None
     remaining=week.get('remaining')
-    if remaining is not None and remaining>warning.get('remaining',100)+5:return None
-    if not 0<=now-warning['through']<=900:return None
+    if remaining is not None and remaining>float(warning.get('remaining',100))+5:return None
+    if not 0<=now-float(warning['through'])<=900:return None
     return warning
 
 

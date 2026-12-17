@@ -23,3 +23,6 @@ outputs/**
 *.zip
 *.7z
 .DS_Store
+err.txt
+out.txt
+scratch/

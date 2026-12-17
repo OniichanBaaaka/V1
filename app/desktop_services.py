@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from typing import Any
 from pathlib import Path
 from PIL import Image
 from desktop_core import atomic_json
@@ -77,7 +78,7 @@ def checked_path(root,name):
     if not p.is_file():raise ValueError('缺少素材：'+str(name))
     return p
 
-def all_items(manifest):
+def all_items(manifest) -> list[dict[str, Any]]:
     result=[manifest['idle']]+manifest.get('additionalIdleAnimations',[])+manifest.get('variants',[])
     for key in ('dragAnimation','landingAnimation','quotaAnimation'):
         if manifest.get(key):result.append(manifest[key])
@@ -104,9 +105,9 @@ def validate_character(root):
     if not isinstance(manifest.get('idle'),dict):raise ValueError('角色包需要 idle 待机素材')
     manifest.setdefault('variants',[])
     from sustained_assets import seam_items,profile_paths
-    items=all_items(manifest)+seam_items(manifest)
+    items: list[dict[str, Any]]=all_items(manifest)+seam_items(manifest)
     for item in manifest.get('workAnimations',[]):
-        if item.get('sustained'):profile_paths(root,item)
+        if isinstance(item,dict) and item.get('sustained'):profile_paths(root,item)
     if len(items)>500:raise ValueError('每个角色最多导入500段素材')
     for item in items:
         name=item.get('playbackFile') or item.get('file','')
@@ -119,7 +120,7 @@ def validate_character(root):
         if path.suffix.lower()!='.webm':
             with Image.open(path) as im:
                 if im.width*im.height>16777216:raise ValueError('动画分辨率过大')
-                for frame in range(im.n_frames):im.seek(frame);im.load()
+                for frame in range(getattr(im,'n_frames',1)):im.seek(frame);im.load()
         scale=float(item.get('renderScale',1))
         if not .1<=scale<=3:raise ValueError('素材缩放参数无效')
         offset=item.get('renderOffset',[0,0])
@@ -206,6 +207,26 @@ def open_codex(session=None):
         try:os.startfile(url)
         except OSError:raise OSError('无法打开对应会话，请确认 Codex 已安装并支持会话链接') from None
         return
+    try:
+        from startup_animation_link import (
+            is_codex_or_chatgpt_running,
+            find_codex_window,
+            bring_window_to_front,
+            launch_startup_animation
+        )
+        if is_codex_or_chatgpt_running():
+            hwnd = find_codex_window()
+            if hwnd and bring_window_to_front(hwnd):
+                return
+        if launch_startup_animation(from_pet=True, restart=True):
+            return
+    except Exception:pass
+    for scheme in ('codex://', 'chatgpt://'):
+        try:
+            os.startfile(scheme);return
+        except OSError:pass
+    alias=Path(os.environ.get('LOCALAPPDATA',''))/'Microsoft/WindowsApps/Codex.exe'
+    if alias.is_file():os.startfile(alias);return
     import psutil
     for p in psutil.process_iter(['name','exe']):
         try:
@@ -213,10 +234,7 @@ def open_codex(session=None):
             if name in ('codex.exe','chatgpt.exe') and 'openai.codex_' in exe.lower():
                 os.startfile(exe);return
         except (psutil.NoSuchProcess,psutil.AccessDenied,OSError):pass
-    # App Execution Alias, then installed package registration (no guessed package id).
-    alias=Path(os.environ.get('LOCALAPPDATA',''))/'Microsoft/WindowsApps/Codex.exe'
-    if alias.is_file():os.startfile(alias);return
-    script="Get-StartApps | Where-Object { $_.Name -eq 'Codex' } | Select-Object -First 1 -ExpandProperty AppID"
+    script="Get-StartApps | Where-Object { $_.Name -eq 'Codex' -or $_.Name -eq 'ChatGPT' } | Select-Object -First 1 -ExpandProperty AppID"
     try:result=subprocess.run(['powershell.exe','-NoProfile','-Command',script],capture_output=True,text=True,timeout=8,creationflags=0x08000000)
     except subprocess.TimeoutExpired:raise OSError('查找 Codex 安装超时，请从开始菜单打开后重试') from None
     appid=result.stdout.strip()

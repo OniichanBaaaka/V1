@@ -43,8 +43,15 @@ def seam_items(manifest):
 def profile_paths(root,item):
     profile=playback_profile(item)
     if profile is None:return None
-    start,end,frames=(profile.get(k) for k in ('start','end','sourceFrames'))
-    if any(not isinstance(v,int) or isinstance(v,bool) for v in (start,end,frames)) or not 0<=start<end<frames-1 or frames>2000:raise ValueError('持续动作范围无效')
+    start = profile.get('start')
+    end = profile.get('end')
+    frames = profile.get('sourceFrames')
+    if (not isinstance(start, int) or isinstance(start, bool) or
+        not isinstance(end, int) or isinstance(end, bool) or
+        not isinstance(frames, int) or isinstance(frames, bool)):
+        raise ValueError('持续动作范围无效')
+    if not (0 <= start < end < frames - 1) or frames > 2000:
+        raise ValueError('持续动作范围无效')
     seam_count=profile.get('seamFrames')
     if not isinstance(seam_count,int) or isinstance(seam_count,bool) or not 1<=seam_count<=24:raise ValueError('持续动作接缝范围无效')
     root=Path(root).resolve();paths=[]

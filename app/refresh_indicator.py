@@ -82,7 +82,7 @@ class RefreshButton(QToolButton):
 
     def paintEvent(self,event):
         # Keep native hover/press/focus behavior without painting the static QIcon.
-        option=QStyleOptionToolButton();self.initStyleOption(option);option.icon=QIcon()
+        option=QStyleOptionToolButton();self.initStyleOption(option);setattr(option,'icon',QIcon())
         p=QPainter(self);self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton,option,p,self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         size=min(18,self.iconSize().width(),self.width()-6,self.height()-6)

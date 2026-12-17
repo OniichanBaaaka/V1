@@ -57,7 +57,8 @@ class AnimatedDisclosure(QWidget):
         self._measuring=True
         try:
             width=max(1,self.width()-28);self.body.setFixedWidth(width);self.body.ensurePolished()
-            if self.body.layout():self.body.layout().activate()
+            lay=self.body.layout()
+            if lay:lay.activate()
             height=self.body.heightForWidth(width) if self.body.hasHeightForWidth() else self.body.sizeHint().height()
             self.body.setFixedHeight(max(1,min(height,self._body_height_limit)))
             self.body.move(14,8);self.full_height=self.body.height()+16
@@ -67,7 +68,8 @@ class AnimatedDisclosure(QWidget):
         if value==self.expanded and (self._animating or self.isVisible() or not value):return
         self.animation.stop();self.expanded=value;previous_height=self.full_height;self._measure()
         if not self.isVisible() and not value:self._finish();return
-        visible=self.isVisible() or bool(self.parentWidget() and self.parentWidget().isVisible())
+        parent=self.parentWidget()
+        visible=self.isVisible() or bool(parent and parent.isVisible())
         if not visible:self.show();self._finish();return
         if self._frame is None or self.full_height!=previous_height:self._frame=snapshot(self.body)
         # Mark the snapshot phase before show() delivers the first Resize.

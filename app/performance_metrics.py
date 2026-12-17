@@ -6,7 +6,7 @@ class Metrics:
     def __init__(self,enabled=None):
         self.enabled=os.environ.get('BAILONG_PROFILE')=='1' if enabled is None else enabled
         self.values={};self.lock=threading.Lock()
-    def add(self,key,milliseconds=0,count=1,bytes_read=0):
+    def add(self,key,milliseconds: float=0.0,count=1,bytes_read=0):
         if not self.enabled:return
         with self.lock:
             v=self.values.setdefault(key,dict(calls=0,totalMs=0,maxMs=0,bytes=0))
